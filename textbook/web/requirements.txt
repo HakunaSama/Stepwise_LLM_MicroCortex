@@ -1,0 +1,4 @@
+markdown-it-py==4.0.0
+mdit-py-plugins==0.5.0
+latex2mathml==3.78.1
+Pygments==2.19.2

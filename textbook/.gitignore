@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+web/.openai/
+web/.sites-checkout*/

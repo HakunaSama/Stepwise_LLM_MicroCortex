@@ -1,0 +1,8 @@
+{
+  "parts": [
+    {"title": "从文本到 Transformer", "chapters": ["01-tokens-and-loss", "02-causal-attention", "03-rope-and-cache", "04-tiny-decoder", "05-efficient-architectures"]},
+    {"title": "训练、对齐与推理", "chapters": ["06-pretraining", "07-adaptation", "08-preferences", "09-training-systems", "10-inference"]},
+    {"title": "多模态、应用与评估", "chapters": ["11-vision", "12-agents", "13-evaluation"]},
+    {"title": "综合实践与研究阅读", "chapters": ["14-capstone", "15-model-reading"]}
+  ]
+}

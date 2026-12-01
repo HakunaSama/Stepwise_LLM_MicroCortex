@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>预训练：把一批文本变成一次可信的更新 · MicroCortex</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="reading"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
+<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+</div></header><div class="reader-grid">
+<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html" aria-current="page"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></aside>
+<main id="main" class="article-main"><details class="book-menu"><summary>全书目录</summary><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html" aria-current="page"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></details><div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>第 06 章<span>/</span>训练、对齐与推理</p><h1>预训练：把一批文本变成一次可信的更新</h1></div><details class="page-menu"><summary>本页目录</summary><div><a href="#先切文档再切窗口">先切文档，再切窗口</a><a href="#从-logits-到损失">从 logits 到损失</a><a href="#adamw-的一次更新">AdamW 的一次更新</a><a href="#动手训练一个-bigram">动手训练一个 bigram</a><a href="#自测与解答">自测与解答</a></div></details>
+<article class="prose"><p>验证集上的平均负对数似然（NLL）从 2.1 降到 1.3。模型可能更善于预测未见文本，也可能记住了混入训练集的验证片段。若两次评测的分母对填充位置使用了不同计数规则，下降还可能来自统计口径变化。怎样把它们区分开？本章从一段只有三种颜色的语料出发，走完拆分、造标签、优化和验证。读完可以逐行核对 MicroCortex 训练器里的数据流。</p>
+<h2 id="先切文档再切窗口">先切文档，再切窗口</h2>
+<p>语言模型近似条件分布 P(下一个 token | 已有前缀)。训练时，整个真实前缀一次性输入，因果掩码保证某个位置只能看见自身和更早的 token。这叫 teacher forcing。预测变差时，训练器仍然喂入语料中的下一个 token。生成时会把模型自己的输出接回输入，两种场景的误差传播方式不同。</p>
+<p>准备语料时给每篇文档一个来源标识，清理损坏记录并记录丢弃数量，精确或近似去重，再按文档、来源组或时间划分训练、验证和最终测试。若先用步长 1 切出重叠窗口再随机拆分，验证窗口可能只比某个训练窗口多一个字。用于选择超参数的验证集与最终报告成绩的测试集也要分开。实际训练还应记录分词器版本、切分种子、语料版本和各来源的有效 token 数。</p>
+<p>仓库的清洗脚本先规范文本、按语言与长度过滤，再对合并后的 text 列去除完全重复行。其中 train_test_split 用来从输入数据抽样，取出的子集继续用于处理。准备验证集时应另外划出并保存对应的文档标识。<a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/data_process.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/data_process.py">原始数据清洗脚本</a></p>
+<p><strong>手推一次右移。</strong> 下表把一句短文本向右填充，假设 PAD 有独立编号。</p>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>完整短句</td>
+<td>BOS</td>
+<td>红</td>
+<td>EOS</td>
+<td>PAD</td>
+</tr>
+<tr>
+<td>输入 X</td>
+<td>BOS</td>
+<td>红</td>
+<td>EOS</td>
+<td></td>
+</tr>
+<tr>
+<td>目标 Y</td>
+<td>红</td>
+<td>EOS</td>
+<td>PAD</td>
+<td></td>
+</tr>
+<tr>
+<td>目标有效位</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>输入掩码回答“这个键位置有没有内容”，因果掩码回答“当前查询能否看它”，损失掩码回答“是否给这个目标打分”。EOS 在目标侧有效，模型才学得到何时停下。若共用 EOS/PAD 的编号，应根据真实长度或 tokenizer 返回的掩码区分二者。在一条长序列中拼接多篇文档可以节省 padding。文档间插入 EOS 给出边界标记；要求文档相互不可见时，还须按段限制注意力，并处理跨文档的预测目标。</p>
+<h2 id="从-logits-到损失">从 logits 到损失</h2>
+<p>设批大小 B、窗口长度 T、词表大小 V。网络输出形状为 [B,T,V] 的未归一化分数，目标形状为 [B,T]。取每个目标在 log-softmax 后的值。设 m 为目标掩码，N 为有效位总数，则每 token 负对数似然为</p>
+<pre><code class="syntax" data-language="text">N = sum(m)
+NLL = -sum(m[b,t] * log P(Y[b,t] | X[b,:t+1])) / N
+PPL = exp(NLL)       # 使用自然对数
+</code></pre>
+<p>若两个有效目标的概率是 1/2 和 1/8，NLL 为 (ln2 + ln8)/2 = ln4，PPL 为 4。额外补两个 PAD 后，结果应原样保留。全批 N 为 0 时，记录、过滤或跳过该批；除以 0 会得到 NaN。比较两个困惑度时须固定分词器、评测文本、上下文长度及目标计数规则。给分词器换一份词表，每个 token 承载的信息量也会变化。</p>
+<h2 id="adamw-的一次更新">AdamW 的一次更新</h2>
+<p>Adam 维护梯度的一阶矩 m 和平方梯度的二阶矩 v。初始值为零，在第 t 步分别除以 1−β₁ᵗ 和 1−β₂ᵗ 做偏差修正。AdamW 将权重衰减与自适应梯度更新分开，lr 是学习率，λ 是衰减系数。</p>
+<pre><code class="syntax" data-language="text">m = β₁ m + (1−β₁) g          v = β₂ v + (1−β₂) g²
+w_new = (1−lr·λ) w − lr·m_hat / (sqrt(v_hat) + eps)
+</code></pre>
+<p>令 w=2、lr=0.05、λ=0.1，任务梯度为零。AdamW 第一步只收缩权重，得到 1.99。给普通 Adam 的目标加 λw²/2 时，梯度会变成 0.2。第一次偏差修正后分子与分母几乎抵消，权重约为 1.95。这也解释了“两个优化器填同一个 weight_decay”为何会得到不同轨迹。<a href="https://arxiv.org/abs/1711.05101">AdamW 原论文</a></p>
+<p>预训练通常先用一个小批做过拟合测试，同时查看有效目标、预测形状、梯度范数和参数是否变化。再固定验证集观察泛化。逐渐升高初期学习率称为 warmup，随后可按余弦衰减。读实现时把 t=0 代进公式。仓库的 <code>get_lr</code> 直接给出基准学习率的 1.1 倍，然后余弦下降。训练器先做 token 平均，再加 MoE 辅助项；监控验证 PPL 时应单独累计语言模型的 NLL。<a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py">预训练器</a> · <a href="../../../Adam%E5%92%8CAdamW%E4%BC%98%E5%8C%96%E5%99%A8/Adam%E5%92%8CAdamW%E4%BC%98%E5%8C%96%E5%99%A8.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/Adam%E5%92%8CAdamW%E4%BC%98%E5%8C%96%E5%99%A8/Adam%E5%92%8CAdamW%E4%BC%98%E5%8C%96%E5%99%A8.md">原始 Adam 和 AdamW 推导</a></p>
+<h2 id="动手训练一个-bigram">动手训练一个 bigram</h2>
+<p>在仓库根目录运行下面的命令。实验只需要 CPU 和 PyTorch。</p>
+<pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/06_pretraining.py
+</code></pre>
+<p>脚本用一张 6×6 可训练表代替 Transformer，每行表示当前 token 给六个后继打的分数。初始值全为零，六个候选等概率，初始 NLL 应为 ln6。三篇训练文档与两篇验证文档共享颜色循环规则，完整字符串互异。验证集只有 13 个目标，用它观察程序是否符合推导即可。一次运行得到 NLL 1.7918 降到 1.2218，PPL 为 3.393；额外补四列 PAD 后损失相同。结尾概率与颜色重复规则有冲突，bigram 仅看当前颜色，无法从文档长度推断何时结束。<a href="lab-06_pretraining.html">实验代码</a></p>
+<p>把实验与原仓库对照，先在 <code>PretrainDataset.__getitem__</code> 找到 <code>[:-1]</code>、<code>[1:]</code> 与两个掩码，再走到训练器的 <code>loss_mask.sum()</code>。读到任何一个张量，都问一句“它的时间索引对应输入还是目标”。<a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py">原始数据集</a></p>
+<h2 id="自测与解答">自测与解答</h2>
+<ol>
+<li>第一个微批有 2 个有效 token，平均 NLL 为 3；第二个有 6 个，平均 NLL 为 1。验证报告填多少？</li>
+<li>存好模型参数，关闭进程，能否精确继续到原来的下一次优化更新？</li>
+<li>训练损失下降，验证损失在某一轮以后上升，下一次实验先固定什么？</li>
+</ol>
+<p><strong>参考解答。</strong> ① 合并总损失和计数，(2×3+6×1)/8=1.5。② 要复现下一次更新，通常还需优化器状态、调度器、混合精度缩放器、随机数状态、数据顺序与游标；尽量在完整更新边界保存。原预训练器保存的半精度权重适合加载模型。③ 固定数据切分、样本/token 计数、评测模式和同一分词器，选验证集较优的检查点，然后单独改变训练时长、数据配比等因素观察。</p>
+</article><nav class="turn-page" aria-label="翻章"><a href="05-efficient-architectures.html"><small>上一章</small><strong>拆开四种优化：缓存、显存读写、专家和预测目标</strong></a><a href="07-adaptation.html"><small>下一章</small><strong>让模型学会回答：SFT、LoRA 与蒸馏</strong></a></nav></main><aside class="toc"><strong>本页目录</strong><a href="#先切文档再切窗口">先切文档，再切窗口</a><a href="#从-logits-到损失">从 logits 到损失</a><a href="#adamw-的一次更新">AdamW 的一次更新</a><a href="#动手训练一个-bigram">动手训练一个 bigram</a><a href="#自测与解答">自测与解答</a></aside></div>
+<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>

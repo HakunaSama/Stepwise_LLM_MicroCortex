@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>拆开四种优化：缓存、显存读写、专家和预测目标 · MicroCortex</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="reading"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
+<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+</div></header><div class="reader-grid">
+<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html" aria-current="page"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></aside>
+<main id="main" class="article-main"><details class="book-menu"><summary>全书目录</summary><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html" aria-current="page"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></details><div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>第 05 章<span>/</span>从文本到 Transformer</p><h1>拆开四种优化：缓存、显存读写、专家和预测目标</h1></div><details class="page-menu"><summary>本页目录</summary><div><a href="#flashattention一块一块算-softmax">FlashAttention：一块一块算 softmax</a><a href="#mla缓存中哪些数字是必须的">MLA：缓存中哪些数字是必须的</a><a href="#moe按-token-选择前馈网络">MoE：按 token 选择前馈网络</a><a href="#mtp给同一段文本增加预测距离">MTP：给同一段文本增加预测距离</a><a href="#动手做四组对照">动手做四组对照</a><a href="#练习与自检">练习与自检</a></div></details>
+<article class="prose"><p>假设你已能训练上一章的解码器，现在遇到四种现象。提示词很长时注意力中间量占满显存；在线生成时很多请求的历史缓存装不下；想增加前馈网络容量，却承担不起每个词跑遍全部参数；训练一段文本时，希望提取更多监督信号。仓库分别记录了 FlashAttention、MLA、MoE、MTP。先找出一项改动具体作用于哪个张量，再决定如何验证。</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>改动位置</th>
+<th>可检验的性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FlashAttention</td>
+<td>注意力中间值的存取顺序</td>
+<td>相同 Q、K、V 的结果与标准注意力在容差内一致</td>
+</tr>
+<tr>
+<td>多头潜在注意力 MLA</td>
+<td>历史内容的缓存表示和投影</td>
+<td>给定同一组低秩权重，矩阵吸收前后等价</td>
+</tr>
+<tr>
+<td>混合专家 MoE</td>
+<td>前馈子层的参数选择</td>
+<td>每个 token 进入规定数量的路由专家，能复算加权输出</td>
+</tr>
+<tr>
+<td>多 token 预测 MTP</td>
+<td>训练的监督目标</td>
+<td>每个预测深度与正确的未来位置对齐</td>
+</tr>
+</tbody>
+</table>
+<h2 id="flashattention一块一块算-softmax">FlashAttention：一块一块算 softmax</h2>
+<p>标准注意力写出整个 <code>T×T</code> 分数矩阵，对每行做 softmax，再与 V 相乘。分块后如何知道分母？对某个查询，把已读分数记为 s，维护三个量，即最大值 m、分母 <code>l=Σexp(s−m)</code>、加权和 <code>u=Σexp(s−m)v</code>。读入新块，若新最大值为 m′，先将旧 l 和 u 都乘以 <code>exp(m−m′)</code>，再把新块按 m′ 计算的贡献加入。最后输出 u/l。</p>
+<p>手算一行。第一块只有分数 0、值 2，状态是 <code>m=0,l=1,u=2</code>。第二块分数 ln(3)、值 6，m′=ln(3)，旧贡献都乘 1/3。合并后 <code>l=4/3,u=20/3</code>，输出 5；将两分数一次性 softmax 后权重分别为 1/4 与 3/4，结果也是 5。FlashAttention 把这个思想配合 GPU 的片上存储与并行调度，减少大矩阵往返显存。密集注意力需要计算的查询与键配对数仍随 T² 增长。本章 CPU 实验只检验在线归一化的数学结果。<a href="../../../Flash%20Attention/FlashAttention.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/Flash%20Attention/FlashAttention.md">原 Flash Attention 笔记</a> · <a href="https://arxiv.org/abs/2205.14135">FlashAttention 论文</a></p>
+<h2 id="mla缓存中哪些数字是必须的">MLA：缓存中哪些数字是必须的</h2>
+<p>设每个历史位置保存一个 r 维潜在向量 c。为便于推导，把所有位置叠成 <code>C[T,r]</code>，某一头的内容键和值为 <code>K=CWk</code>、<code>V=CWv</code>。生成时，可以从 C 重建每头的完整 K、V；用矩阵结合律还可以挪动两个投影。</p>
+<pre><code class="syntax" data-language="text">内容匹配分数    (C Wk) q       = C (Wk q)
+内容聚合结果    aᵀ (C Wv)      = (aᵀ C) Wv
+</code></pre>
+<p>这里 q 是列向量，a 是该头归一化后的注意力权重。第一式让每个新查询先投影一次，再同缓存的 C 匹配；第二式让历史先在低维空间被聚合，再提升维度。带 RoPE 的位置分支单独缓存已旋转的键，分数中的位置点积与内容点积相加，一并缩放、归一化。任意训练好的稠密注意力头都能否无损压成任意小的 r？通常做不到。上面的等价只对<strong>采用同一低秩表示及权重</strong>的两种执行顺序成立。</p>
+<p>原工程的 <code>MicroCortexMLA</code> 把 <code>compressed_kv</code> 与 <code>k_rope</code> 存为一对。默认配置的潜在宽度为 128、位置键宽度为 32，因此每层每 token 的有效缓存为 160 个元素，多头共用。读代码时找到 <code>past_kv</code> 赋值，再顺着 <code>q_absorb</code> 和 <code>out_absorb</code> 跟踪两条结合律。<a href="../../../8.%E6%89%8B%E5%86%99MLA/README2.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/8.%E6%89%8B%E5%86%99MLA/README2.md">原矩阵吸收推导</a> · <a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/model/model_microcortex.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/model/model_microcortex.py">MicroCortexMLA 实现</a> · <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2 论文</a></p>
+<h2 id="moe按-token-选择前馈网络">MoE：按 token 选择前馈网络</h2>
+<p>给一个 token 的隐藏状态 h，让路由器 <code>hWr</code> 对 E 个专家打分，取最高的 k 个，计算这些专家的 <code>FFNₑ(h)</code>。一种常见实现是在所选集合内归一化分数，再求专家输出的加权和。假如三个专家的分数为 <code>[3,1,0]</code>，top-2 选择专家 0 和 1，其权重约为 <code>[0.881,0.119]</code>。若两位专家在一个输出坐标分别产生 2 和 10，该坐标约为 2.95。带共享专家的设计还会叠加所有 token 都经过的共享分支。</p>
+<p>假设 1000 个 token 都选择同一个专家，其他专家即便有大量参数也几乎收不到梯度。实际训练可记录每个专家的 token 数、路由概率、溢出或丢弃率；负载均衡辅助损失常结合分配频率与平均路由概率，惩罚长期过度集中。原 <code>MicroCortexMOE</code> 含训练与推理两条派发路径，训练分支按专家筛出已匹配 token；<code>MicroCortexBlock</code> 的配置默认关闭 MoE，启用时才用它替换稠密前馈层。即使只激活少数专家，全部专家的参数仍要存储，跨设备分发也会增加通信成本。<a href="../../../6.%E6%89%8B%E5%86%99MOE/MoE.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/6.%E6%89%8B%E5%86%99MOE/MoE.md">原 MoE 笔记</a> · <a href="https://arxiv.org/abs/1701.06538">稀疏门控 MoE 论文</a></p>
+<h2 id="mtp给同一段文本增加预测距离">MTP：给同一段文本增加预测距离</h2>
+<p>给定序列 <code>[0,1,2,3,0]</code>，距离 1 的有效目标为 <code>[1,2,3,0]</code>；距离 2 的目标为 <code>[2,3,0]</code>，最后两个起点都无法获得距离 2 的真值。每个距离对自己的有效位置求平均交叉熵，再按设计合并。最直观的版本让多个头从共享表示预测不同距离。DeepSeek-V3 采用串联的额外模块，把上一深度的表示与下一已知 token 的嵌入结合，再去预测更远一个位置。训练提供中间真值，推理若用这些模块提出候选，则还需验证候选，速度取决于接受率和实际负载。<a href="https://arxiv.org/abs/2404.19737">多 token 预测论文</a> · <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 技术报告</a> · <a href="../../../%E6%89%8B%E5%86%99MTP/README.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/%E6%89%8B%E5%86%99MTP/README.md">原 MTP 笔记</a></p>
+<h2 id="动手做四组对照">动手做四组对照</h2>
+<p>脚本有四个独立函数。先预测总派发次数，再读输出。MLA 的位置分量视为已经旋转，MoE 使用三个小线性专家；MTP 用独立随机分数检验目标切片。可以只读与你当前问题相关的函数。<a href="lab-05-efficient-architectures.html">实验脚本</a></p>
+<pre><code class="syntax" data-language="sh">python3<span class="w"> </span>textbook/labs/05-efficient-architectures.py
+</code></pre>
+<p>本机 float32 运行中，分块注意力最大差约 <code>1.5e-8</code>，MLA 两种计算顺序最大差约 <code>6.0e-8</code>。MoE 的负载是 <code>[2,3,1]</code>，总计 6 次，等于 3 个 token 各走 2 位专家。MTP 输出的两个目标数组长度应分别为 4 与 3。若分块注意力在新块含较大分数时出错，重点检查旧分母和旧加权和是否同时按同一系数缩放。</p>
+<h2 id="练习与自检">练习与自检</h2>
+<ol>
+<li>缓存预算允许每层每 token 320 字节。默认 <code>128+32</code> 的 MLA 缓存用 FP16 能放下吗？<strong>参考答案</strong> 有效载荷正好为 320 字节。运行时还需为分配粒度、其他层与并发请求留空间。</li>
+<li>E=8、k=2，32 个 token 共会派发多少次？能由此证明各专家均衡吗？<strong>参考答案</strong> 路由专家共接收 64 次。平均是 8 次，单个专家可能受理 0 到 32 次，应看负载直方图。</li>
+<li>对两段文档拼接后的流构造距离 2 目标，结束处有什么陷阱？<strong>参考答案</strong> 若任务约定各文档独立，越过边界的目标必须屏蔽，每个深度都要应用独立的有效标签掩码。否则会训练出上一文末预测下一文开头的伪关联。</li>
+</ol>
+</article><nav class="turn-page" aria-label="翻章"><a href="04-tiny-decoder.html"><small>上一章</small><strong>训练一个能从前文找回答案的解码器</strong></a><a href="06-pretraining.html"><small>下一章</small><strong>预训练：把一批文本变成一次可信的更新</strong></a></nav></main><aside class="toc"><strong>本页目录</strong><a href="#flashattention一块一块算-softmax">FlashAttention：一块一块算 softmax</a><a href="#mla缓存中哪些数字是必须的">MLA：缓存中哪些数字是必须的</a><a href="#moe按-token-选择前馈网络">MoE：按 token 选择前馈网络</a><a href="#mtp给同一段文本增加预测距离">MTP：给同一段文本增加预测距离</a><a href="#动手做四组对照">动手做四组对照</a><a href="#练习与自检">练习与自检</a></aside></div>
+<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>

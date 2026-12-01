@@ -1,0 +1,3 @@
+# CPU 实验的已验版本，使用 Python 3.11。仅第 14 章使用 transformers。
+torch==2.10.0
+transformers==5.3.0

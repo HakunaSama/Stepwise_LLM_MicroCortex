@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>让模型查资料、调工具，并带着证据回答 · MicroCortex</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="reading"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
+<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+</div></header><div class="reader-grid">
+<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html" aria-current="page"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></aside>
+<main id="main" class="article-main"><details class="book-menu"><summary>全书目录</summary><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html" aria-current="page"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></details><div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>第 12 章<span>/</span>多模态、应用与评估</p><h1>让模型查资料、调工具，并带着证据回答</h1></div><details class="page-menu"><summary>本页目录</summary><div><a href="#将一份笔记变成能检索的证据">将一份笔记变成能检索的证据</a><a href="#一次工具调用到底经过谁">一次工具调用到底经过谁</a><a href="#实验检索成功无证据和非法参数">实验：检索成功、无证据和非法参数</a><a href="#练习与参考解法">练习与参考解法</a></div></details>
+<article class="prose"><p>用户问“这个项目在哪里缓存历史键值”。回答的事实可能存在于仓库文件里。模型要完成任务，需要找到正确资料、读取内容、组织回答。把这三个环节拆开，才能定位答错的原因。先学第 10 章的生成过程，再来读这一章。</p>
+<h2 id="将一份笔记变成能检索的证据">将一份笔记变成能检索的证据</h2>
+<p>最简单的索引是从词到文档的倒排表。“训练”出现在许多笔记中，区分度较低，“低秩”只出现在少量笔记中，区分度较高。本章实验给每个匹配词一个权重 1 + ln((N+1)/(df+1))，再乘以文档中该词出现次数。N 是文档数，df 是包含该词的文档数。只有匹配过的文档才进入候选集。这是可手算的词项检索基线。<a href="lab-12-agents.html">实验源码</a></p>
+<p>假设三篇文档中只有一篇写着“缓存”，一次匹配贡献 1+ln(4/2)，约 1.69。若查询改为“记住过去”，文档里却只有“缓存”，这种方法可能完全失配。可给它加同义词，再与稠密检索比较。稠密检索把查询和文档分别编码成向量，按内积或归一化余弦取前 k 条。切块过短会把条件和结论拆开，过长则会挤占上下文。保留来源、标题、段落和版本，才能让答案回到证据。<a href="https://arxiv.org/abs/2005.11401">RAG 论文</a></p>
+<h2 id="一次工具调用到底经过谁">一次工具调用到底经过谁</h2>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>产物</th>
+<th>可检查的条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户提问</td>
+<td>输入文本</td>
+<td>保留原问题</td>
+</tr>
+<tr>
+<td>模型或教学策略提出调用</td>
+<td>工具名与结构化参数</td>
+<td>名称匹配注册表，参数符合类型与范围</td>
+</tr>
+<tr>
+<td>宿主执行</td>
+<td>返回文档 ID、片段或错误</td>
+<td>只执行已声明操作，保留调用与结果的对应关系</td>
+</tr>
+<tr>
+<td>模型整理答案</td>
+<td>文本和引用</td>
+<td>引用的段落能够支撑结论；证据为空时可说明资料不足</td>
+</tr>
+</tbody>
+</table>
+<p>Function calling 让模型提出结构化调用。MCP 规定宿主、客户端和服务器如何协商能力、发现工具并交换消息；客户端可以把服务器暴露的工具转换成模型可见的工具描述。Agent 在应用层决定何时发起下一步、何时停止。三者可以组合，也可以分别测试。本章按固定的 2025-06-18 版协议理解角色；实验只实现应用内的调用，不建立 MCP 网络连接。<a href="https://modelcontextprotocol.io/specification/2025-06-18">MCP 规范</a> · <a href="../../../20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/%E4%B8%80%E4%B8%AA%E7%AE%80%E5%8D%95%E7%9A%84MCP%E6%95%99%E7%A8%8B.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/%E4%B8%80%E4%B8%AA%E7%AE%80%E5%8D%95%E7%9A%84MCP%E6%95%99%E7%A8%8B.md">仓库中的 MCP 教程</a></p>
+<p>一个能多步工作的 Agent 还要维护历史。典型循环是读取状态、选择动作、执行并记录观察、决定继续或结束。ReAct 将行动与对观察的推理结合。把状态组织成图时，可以用“已有可靠证据”“需要改写查询”“超过步数上限”作为三条边的判据。工具抛出异常时应记录明确错误，格式校验失败可让模型修正，永久性错误应结束或换有根据的动作。<a href="https://arxiv.org/abs/2210.03629">ReAct</a> · <a href="../../../%E6%89%8B%E5%86%99%E5%9F%BA%E4%BA%8ELangChain%E5%92%8CLangGraph%E7%9A%84Agent/agent_part1.ipynb" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/%E6%89%8B%E5%86%99%E5%9F%BA%E4%BA%8ELangChain%E5%92%8CLangGraph%E7%9A%84Agent/agent_part1.ipynb">原 LangGraph 实验</a> · <a href="../../../function_call/README.md" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/function_call/README.md">原 Function Calling 笔记</a></p>
+<h2 id="实验检索成功无证据和非法参数">实验：检索成功、无证据和非法参数</h2>
+<pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/12-agents.py
+</code></pre>
+<p>脚本只有三份微型知识卡，以空格分隔中文词。先读 retrieve，手算“低秩 微调”如何命中 lora 卡；再读 execute，给它一个整数型 query；最后读 study，跟踪它如何将返回片段带入答案。“解码 缓存”会返回 cache 并在句末标出来源，“天气”会返回空结果。未知工具名与错误类型会在执行前被拒绝。确定性策略使每条轨迹都可重放，适合在接入模型之前调试。仓库里还有完整的 RAG notebook 和客户端、服务器示例可继续读。<a href="../../../20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/VideoCode-main/VideoCode-main/%E4%BD%BF%E7%94%A8Python%E6%9E%84%E5%BB%BARAG%E7%B3%BB%E7%BB%9F/rag/main.ipynb" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86/VideoCode-main/VideoCode-main/%E4%BD%BF%E7%94%A8Python%E6%9E%84%E5%BB%BARAG%E7%B3%BB%E7%BB%9F/rag/main.ipynb">原 RAG notebook</a> · <a href="../../../20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/master/20.MCP%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86">原 MCP 示例</a></p>
+<h2 id="练习与参考解法">练习与参考解法</h2>
+<ol>
+<li>正确文档排在第 3，而只取前 2。应该先改哪一层？对带有标准证据 ID 的问题计算 Recall@2 与 Recall@3，再决定补词、换编码或重排。更长的提示词无法恢复未召回的段落。</li>
+<li>文档正确，答案却引用了另一份笔记。如何保留证据链？给每个片段分配稳定 ID，在生成后核对引用是否在本次结果中，并抽查对应句是否蕴含答案。ID 合法只完成了第一步。</li>
+<li>添加第四份“低秩 缓存”知识卡，再运行“低秩 微调”。先预测旧卡、新卡和无关卡片的排序，再检查 df 的变化。将结果与完全没出现过的新问题分开记录，可量出召回改进是否损害拒答能力。</li>
+</ol>
+</article><nav class="turn-page" aria-label="翻章"><a href="11-vision.html"><small>上一章</small><strong>一张图如何进入 MicroCortex-V</strong></a><a href="13-evaluation.html"><small>下一章</small><strong>模型学好了多少：损失、任务表现与误差分析</strong></a></nav></main><aside class="toc"><strong>本页目录</strong><a href="#将一份笔记变成能检索的证据">将一份笔记变成能检索的证据</a><a href="#一次工具调用到底经过谁">一次工具调用到底经过谁</a><a href="#实验检索成功无证据和非法参数">实验：检索成功、无证据和非法参数</a><a href="#练习与参考解法">练习与参考解法</a></aside></div>
+<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>
