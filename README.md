@@ -1,10 +1,17 @@
 # 一步一步学大模型 · MicroCortex
 
-这份中文教材整理自我学习大模型时留下的手稿、图解、notebook，以及从零手写的 MicroCortex 和 MicroCortex-V。全书从“怎样让一个词预测下一个词”出发，走到训练、对齐、多模态、工具调用和评估。每章都有一个可在 CPU 运行的实验、可核对的结果，以及能回到原工程的源码入口。
+这本书整理自我从零手写 MicroCortex 和 MicroCortex-V 时留下的学习笔记。在 **15 章、17 个 CPU 实验**里，你会跟着一段文字走完分词、训练和生成，弄清模型怎样利用前文预测下一个词。读到多模态部分，你还可以训练一个颜色问答器，交换两张图，检查它的答案会不会跟着变。
 
-**开始阅读**　[学习指南](textbook/GUIDE.md) · [直接读第 01 章](textbook/chapters/01-tokens-and-loss.md) · [下载离线网页版](textbook/web/microcortex-offline.zip?raw=true) · [查找原始笔记](textbook/SOURCES.md)
+## 从这里开始
 
-网页版支持全文搜索、章节内定位和实验源码下载。下载上面的轻量压缩包，解压后双击 `index.html` 即可。已经克隆本仓库的读者也可直接打开 `textbook/web/dist/index.html`。
+| 你想怎么学 | 从哪里开始 |
+| --- | --- |
+| 在 GitHub 或手机上直接读 | 打开[第 01 章](textbook/chapters/01-tokens-and-loss.md)。如果已经学过注意力，可以从下方目录选择训练、推理或多模态章节。 |
+| 用浏览器离线读、搜全书 | [下载离线网页版](textbook/web/microcortex-offline.zip?raw=true)（约 288 KiB），解压后双击 `index.html`。按 `/` 可搜索到具体小节。 |
+| 边读边运行 | [下载整套实验](textbook/web/dist/labs.zip?raw=true)，解压后即可按下方命令开始。包内包含实验脚本、依赖清单和毕业实验所需的原版模型定义。 |
+| 找以前的笔记或 notebook | [原始资料索引](textbook/SOURCES.md)列出了 39 个资料目录及其对应章节。[学习指南](textbook/GUIDE.md)提供三条阅读路线。 |
+
+已经克隆仓库的读者，可以直接用浏览器打开 `textbook/web/dist/index.html`。网页正文、全文搜索和实验源码都可离线使用；外部论文链接需要联网。
 
 ## 课程目录
 
@@ -43,14 +50,25 @@
 | [14 毕业实验：训练自己的 MicroCortex，检查它学到了什么](textbook/chapters/14-capstone.md) | 直接训练仓库里的 MicroCortex 类，核对权重重载、缓存与泛化。 |
 | [15 读懂技术报告：用一个可检验的问题读一篇论文](textbook/chapters/15-model-reading.md) | 区分参数数量与动态计算，带着可检验的主张阅读模型报告。 |
 
-## 先跑一个，再读源码
+## 先跑一个实验
 
-在仓库根目录运行第一条命令即可检查分词和损失，只需要 Python 标准库。装好学习指南中的 CPU 实验依赖后，第二条会直接实例化原工程中的文本模型，训练一个 17,456 参数的配置，用留出组合检验生成，并比较开关 KV 缓存后的结果。
+在仓库根目录或实验包的解压目录打开终端。第一个实验只用 Python 标准库，能看到分词器合并了哪两个符号，再检查模型给正确词的概率如何变成损失。
 
 ```bash
 python3 textbook/labs/01-tokens-and-loss.py
-python3 textbook/labs/14-capstone.py
 ```
+
+想训练仓库里的原版 MicroCortex，可以接着运行毕业实验。下面的命令适用于装有 Python 3.11 的 macOS 和 Linux。Windows 操作见[学习指南](textbook/GUIDE.md)。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r textbook/requirements.txt
+python textbook/labs/14-capstone.py
+python textbook/labs/14-capstone.py --objective suffix
+```
+
+两次训练使用同一个 17,456 参数模型、同一批符号序列和同一个随机种子，只改变哪些位置参与计算损失。在已验证的 CPU 环境中，两次都答对了全部 40 个训练组合；对 16 个留出组合，全句训练完整答对 0 个，只监督后缀完整答对 4 个。你可以在[第 14 章](textbook/chapters/14-capstone.md)逐项核对生成样例、逐位置命中数和缓存误差。
 
 ## 从教材回到手写工程
 
