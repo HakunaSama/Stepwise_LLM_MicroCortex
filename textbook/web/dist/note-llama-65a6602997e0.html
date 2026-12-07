@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>Llama 系列 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>Llama 系列</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e8af84e4bcb0e4b88ee8aebae69687">评估与论文</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/README.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#llama1open-and-efficient-foundation-language-models开放高效的基础语言模型">Llama1：open and efficient foundation language models——开放高效的基础语言模型</a><a href="#模型架构设计">模型架构设计</a><a href="#llama2open-foundation-and-fine-tuned-chat-models">llama2：Open foundation and fine-tuned chat models</a><a href="#llama3">llama3：</a></nav></details></nav></div></header><article class="prose"><h2 id="llama1open-and-efficient-foundation-language-models开放高效的基础语言模型">Llama1：open and efficient foundation language models——开放高效的基础语言模型</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703225010400.png" alt="image-20250703225010400" loading="lazy" decoding="async" /></p>
+<p>使用完全公开渠道可以获取的数据，性能表现媲美gpt3</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703225104004.png" alt="image-20250703225104004" loading="lazy" decoding="async" /></p>
+<p>之前的scaling law计算都是根据计算代价来评估的，比如左边图有两个模型的训练loss曲线，黄色的是10B的模型，红色的是50B的模型，随着训练时间增加，也就是计算花费不断增加，两个模型的loss都不断降低，刚开始小模型的loss下降的快，但是随着训练的进行，小模型的性能逐渐饱和，下降逐渐变慢，大模型下降的速度超过了小模型，当我们设定一个期望损失时，可以看到大模型的训练花费代价小于小模型。之前scaling law都是以训练花费来评估的，所以会认为在到达我们指定的这个模型性能时，训练大模型更加划算，</p>
+<p>但是meta不这么认为，他认为比起训练计算代价而言，更应该看重推理时的计算代价，因为训练只有一次，但是推理确实无数次的，按照之前的scaling law的经验，对于10B的模型，建议用2000亿个token进行训练，但是meta发现7B的模型即使使用了一万亿的token，性能还是可以一直增长，这就是meta认为的efficient，meta在llama系列中一直都认为增加训练数据比扩大模型参数更有效，</p>
+<p><strong>llama1训练使用的数据：</strong></p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703225814825.png" alt="image-20250703225814825" loading="lazy" decoding="async" /></p>
+<p>llama1全部采用了公开渠道可以获取到的数据，对CommonCrawl，llama1用2017到2020年的数据，并且进行了去重和去掉了非英文数据；用线性模型对文本质量进行分类，这个线性模型将wikipedia引用的网页作为正例，其他网页作为负例来训练；来自书和维基百科的文本训练用了两个epoch，其他文本只用了一个epoch；总共1.4T个token；训练时的上下文长度为2048，用了2048个A100 80G的gpu，用时21天。</p>
+<h2 id="模型架构设计">模型架构设计</h2>
+<p>llama1的模型架构和gpt一样采用了transformer的decoder only的结构并做了以下修改：</p>
+<p>1.和gpt3一样将Normalization从每个子层的输出位置移动到了输入位置，提高训练稳定性；</p>
+<p>2.将LayerNorm改成RMSNorm，减少计算开销</p>
+<p>3.采用旋转位置编码，</p>
+<p>4.采用silu激活函数，提升模型表达能力</p>
+<p><strong>RMSNorm：是在LayerNorm的基础上做了改进：</strong></p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mi>a</mi><mi>y</mi><mi>e</mi><mi>r</mi><mi>N</mi><mi>o</mi><mi>r</mi><mi>m</mi><mo>=</mo><mfrac><mrow><mi>x</mi><mo>−</mo><mi>E</mi><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow><mrow><msqrt><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo><mo>+</mo><mi>ϵ</mi></mrow></msqrt></mrow></mfrac><mo>*</mo><mi>γ</mi><mo>+</mo><mi>β</mi><mspace width="1em" /><mspace width="1em" /><mi>R</mi><mi>M</mi><mi>S</mi><mi>N</mi><mi>o</mi><mi>r</mi><mi>m</mi><mo>=</mo><mfrac><mrow><mi>x</mi></mrow><mrow><msqrt><mrow><mi>M</mi><mi>e</mi><mi>a</mi><mi>n</mi><mo stretchy="false">(</mo><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mo>−</mo><mi>ϵ</mi></mrow></msqrt></mrow></mfrac><mo>*</mo><mi>γ</mi></mrow></math>
+</div>
+<p>动机是进行Normalization的时候，对特征进行平移并不能改变特征的分布，所以可以去掉平移相关的部分，一个是LayerNorm对输入特征减去均值的部分<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>−</mo><mi>E</mi><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow></math></span>，另一个是对标准化后进行线性变化时的偏差参数<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>β</mi></mrow></math></span>，所以RMSNorm的公式就是x除以根号下x平方的均值，然后乘以一个可学习的参数<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>γ</mi></mrow></math></span>，在分母这里还有一个放出除以0的小的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ϵ</mi></mrow></math></span>，代码实现如下：</p>
+<pre><code class="syntax" data-language="python"><span class="k">class</span><span class="w"> </span><span class="nc">LlamaRMSNorm</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hidden_size</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="c1"># 定了可学习的参数weight，也就是公式中的gamma</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">weight</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">hidden_size</span><span class="p">))</span>
+        <span class="c1"># 定义防止除以0的epsilon</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">variance_epsilon</span><span class="o">=</span><span class="n">eps</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">hidden_states</span><span class="p">):</span>
+        <span class="n">input_dtype</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">dtype</span>
+        <span class="n">hidden_states</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="c1"># 对特征平方这里叫作方差求均值</span>
+        <span class="n">variance</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="c1"># 特征乘以方差的倒数平方根</span>
+        <span class="n">hidden_states</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">*</span><span class="n">torch</span><span class="o">.</span><span class="n">rsqrt</span><span class="p">(</span><span class="n">variance</span><span class="o">+</span><span class="bp">self</span><span class="o">.</span><span class="n">variance_epsilon</span><span class="p">)</span>
+        <span class="c1"># 返回时乘以gamma</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">weight</span><span class="o">*</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">input_dtype</span><span class="p">)</span>
+</code></pre>
+<p><strong>silu激活函数：</strong></p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>s</mi><mi>i</mi><mi>l</mi><mi>u</mi><mo>=</mo><mi>x</mi><mo>*</mo><mi>s</mi><mi>i</mi><mi>g</mi><mi>m</mi><mi>o</mi><mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>x</mi></mrow><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>x</mi></mrow></msup></mrow></mfrac></mrow></math>
+</div>
+<p>公式是x*sigmod(x)，可以看到在0值附近时，它的图形更加光滑，在远离0值时，函数曲线和relu很相似，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703232207803.png" alt="image-20250703232207803" loading="lazy" decoding="async" /></p>
+<p>经过实验发现，silu激活函数一般可以提升模型精度，但是因为和relu相比，它要计算指数函数，所以计算代价较高，</p>
+<h2 id="llama2open-foundation-and-fine-tuned-chat-models">llama2：Open foundation and fine-tuned chat models</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703232617917.png" alt="image-20250703232617917" loading="lazy" decoding="async" /></p>
+<p>llama2有三个值得注意的点：更加open，可以商用；训练数据更大，贯彻了meta的增加数据量比增加模型参数更有效的观念；通过微调训练了chat model对标chat gpt。</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703232802205.png" alt="image-20250703232802205" loading="lazy" decoding="async" /></p>
+<p>llama2的训练数据比llama1多了40%，达到了2T的token，训练时的上下文从2048翻倍到了4096，一共放出了3个不同大小的版本，7B、13B和70B，监督微调用了10万条数据，其中70B的模型用了172万gpu小时，相当于2048个gpu训练35天。</p>
+<p><strong>llama2的训练流程：</strong></p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703233120578.png" alt="image-20250703233120578" loading="lazy" decoding="async" /></p>
+<p>首先在处理好的无标注数据上进行自回归预训练，然后进行监督微调训练，接下来通过人类偏好数据训练两个模型，一个是安全奖励模型，一个是有用奖励模型，然后用强化学习对模型训练，最终得到了llama2的chat模型，我们这里有强化学习的专门章节，需要的自行学习。</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703233359359.png" alt="image-20250703233359359" loading="lazy" decoding="async" /></p>
+<p>即使用了2万亿的token进行训练，不同大小的模型都还有进一步提升的空间，数据量看来还可以更大，后面在训练llama3的时候，meta也确实这么做了。</p>
+<p>llama在模型架构中引入了GQA，这一部分内容我们有专门章节讲解，需要的请自行学习。</p>
+<h2 id="llama3">llama3：</h2>
+<p>llama3已经放出了8B和70B的模型，</p>
+<p><strong>llama3的模型架构：</strong></p>
+<p>它的字典大小从32000token扩充了4倍，达到了12万8千token，大大提高了推理效率，比如原来一个中文被编码为多个token，现在只需要被编码为1个token，原来需要多次推理才能输出一个汉字，现在只需要推理一次就可以输出一个汉字，因为字典的增大，embedding层和分类头增加，所以最小的模型参数也从7B变成了8B；</p>
+<p>llama2只有70B模型采用了GQA，但是llama3所有的模型包括8B模型，都采用了GQA机制；</p>
+<p>训练时序列长度从4096扩充到了8192；</p>
+<p>训练数据部分采用了恐怖的15T token的数据，全部来自公开数据，数据量是llama2的七倍，训练数据中的代码量增加了4倍，有研究证明，代码数据是可以提高模型的逻辑推理能力的；</p>
+<p>另外训练数据里有5%高质量的非英文数据，涵盖了30多种语言；</p>
+<p>同样对所有数据进行了清洗，而且让llama2生成的数据来帮助训练文本质量分类器，注意这里训练的是数据清洗阶段的文本质量分类器，并不是让llama2生成的数据直接来训练llama3；</p>
+<p>在微调阶段，除了开源的数据集外，还人工标注了1000万样本。</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703234115427.png" alt="image-20250703234115427" loading="lazy" decoding="async" /></p>
+<p><strong>在训练技能方面：</strong></p>
+<p>定制了一系列的缩放定律，通过小模型的表现可以在大模型训练前预测大模型的表现，在GPT的学习中说过，这时gpt的独家秘籍；</p>
+<p>meta还是强调增加数据量比增加模型参数更加有效，8B的模型即使使用15万亿的token进行训练，性能还是没有饱和；</p>
+<p>llama3在两个定制的2万4千和gpu组成的集群上进行训练的，而且是h100gpu，有效训练时间超过了95%，比llama2提高了3倍。</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama/assets/image-20250703234541615.png" alt="image-20250703234541615" loading="lazy" decoding="async" /></p>
+<p><strong>指令微调：</strong></p>
+<p>llama2的时候微调后的模型叫做llama2-chat，现在叫做llama3-instruct，可以看出现在大模型不仅用在聊天上，更多是做指令跟随，在智能应用里完成各种任务，llama3的指令微调用到了sft、拒绝采样、ppo、dpo这些技术，这些技术在我们的项目中均有对应章节，有需要的请自行学习对应章节。</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

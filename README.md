@@ -21,7 +21,7 @@
 | 边读边运行 | [下载整套实验](textbook/web/dist/labs.zip?raw=true)，解压后即可按下方命令开始。包内包含实验脚本、依赖清单和毕业实验所需的原版模型定义。 |
 | 找以前的笔记或 notebook | [原始资料索引](textbook/SOURCES.md)列出了原仓库 39 个资料目录的现址及对应章节。[学习指南](textbook/GUIDE.md)提供三条阅读路线。 |
 
-已经克隆仓库的读者，可以直接用浏览器打开 `textbook/web/dist/index.html`。网页正文、全文搜索和实验源码都可离线使用；外部论文链接需要联网。
+已经克隆仓库的读者，可以直接用浏览器打开 `textbook/web/dist/index.html`。教材正文、公式、全文搜索和实验源码都可离线使用。研究笔记里的推导也可以直接在网页里读。[阅读含公式的原始笔记](https://hakunasama.github.io/Stepwise_LLM_MicroCortex/sources.html#original-notes)
 
 ## 课程目录
 

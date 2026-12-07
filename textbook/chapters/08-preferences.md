@@ -6,13 +6,15 @@
 
 直接偏好优化（Direct Preference Optimization，DPO）的一条记录包含同一提示 x、偏好回答 w 与对照回答 l。用 π 表示待训策略，用 ref 表示冻结的初始参考策略。对于回答 y，逐 token 取真实答案的 log 概率再求和，得到 log π(y|x)。提示词提供条件，打分只覆盖回答的有效 token，通常包括其合法终止符。记 σ 为 sigmoid，β 为正的温度系数。
 
-```text
-u(y) = log π(y|x) − log ref(y|x)
-margin = u(w) − u(l)
-L_DPO = −log σ(β · margin)
-```
+$$
+\begin{aligned}
+u(y)&=\ln\pi(y\mid x)-\ln\pi_{\rm ref}(y\mid x)\\
+m&=u(w)-u(l)\\
+L_{\rm DPO}&=-\ln\sigma(\beta m)
+\end{aligned}
+$$
 
-这一步比较的是“相对于参考策略，偏好回答与对照回答的优势改变了多少”。策略刚从参考策略复制时，两项均为 0，初始损失 ln2≈0.693。假设旧偏好比为 1:1，更新后两个答案的概率比达到 3:1，β=1，则 margin=ln3，损失降为 −ln(3/4)≈0.288。优化所需的是二者的相对差距，仅凭这一损失不能推出偏好回答的绝对概率一定上升。[DPO 原论文](https://arxiv.org/abs/2305.18290)
+$m$ 表示偏好差值（margin）。这一步比较的是“相对于参考策略，偏好回答与对照回答的优势改变了多少”。策略刚从参考策略复制时，两项均为 0，初始损失 ln2≈0.693。假设旧偏好比为 1:1，更新后两个答案的概率比达到 3:1，β=1，则 margin=ln3，损失降为 −ln(3/4)≈0.288。优化所需的是二者的相对差距，仅凭这一损失不能推出偏好回答的绝对概率一定上升。[DPO 原论文](https://arxiv.org/abs/2305.18290)
 
 打开仓库的 `logits_to_probs`，先看 `log_softmax` 和 `gather` 怎样把 [2B,T,V] 变成 [2B,T]，再看 `dpo_loss` 中的掩码。这里用的是每条回答的**有效 token 平均** log 概率。它是长度归一化的变体；原始 DPO 公式使用整条回答的总和。比如回答 A 每个 token 的策略相对参考增益为 0.2、长 4 个，B 的增益为 0.5、长 1 个。求和时 A 的 0.8 高于 B，求平均时顺序反转。复现实验时应写清采用的版本并剔除空回答掩码。[原始配对数据](../../notes/训练与对齐/dpo/llm_dpo_dataset.py) · [仓库 DPO 训练器](../../projects/MicroCortex/trainer/train_dpo.py)
 
@@ -22,18 +24,21 @@ L_DPO = −log σ(β · margin)
 
 设 ρ 为同一动作在当前策略与**采样旧策略**下的概率比。PPO 尝试最大化下式，对一个 rollout 可以更新几次，然后重新采样。
 
-```text
-ρ = exp(log π_current(action|state) − log π_old(action|state))
-gain = min(ρ·A, clip(ρ, 1−ε, 1+ε)·A)
-```
+$$
+\rho=\frac{\pi_{\rm current}(a\mid s)}{\pi_{\rm old}(a\mid s)}
+$$
 
-令 ε=0.2，ρ=1.3。A=+1 时，两个候选为 1.3 与 1.2，取 1.2，避免继续奖励已经大幅增加的动作概率。A=−1 时，两个候选为 −1.3 与 −1.2，取 −1.3，模型仍收到纠正不良动作的信号。裁剪限制的是目标中的收益，实际概率比仍可能越出区间。RLHF 中还常用与固定参考策略的 KL 项控制长期漂移；这个固定参考策略和每轮采样得到的旧策略承担不同职责。[PPO 原论文](https://arxiv.org/abs/1707.06347)
+$$
+g=\min\!\big(\rho A,\operatorname{clip}(\rho,1-\varepsilon,1+\varepsilon)\,A\big)
+$$
+
+这里 $s$ 是当前前缀，$a$ 是采样动作，$g$ 是该步收益。令 $\varepsilon=0.2$，$\rho=1.3$。A=+1 时，两个候选为 1.3 与 1.2，取 1.2，避免继续奖励已经大幅增加的动作概率。A=−1 时，两个候选为 −1.3 与 −1.2，取 −1.3，模型仍收到纠正不良动作的信号。裁剪限制的是目标中的收益，实际概率比仍可能越出区间。RLHF 中还常用与固定参考策略的 KL 项控制长期漂移；这个固定参考策略和每轮采样得到的旧策略承担不同职责。[PPO 原论文](https://arxiv.org/abs/1707.06347)
 
 仓库 `train_reward.py` 和 `train_ppo.py` 展示了奖励适配器、带价值头的模型和生成后打分的接口。后者依赖本地模型路径、CUDA 与特定风格的 TRL 接口。阅读一轮 rollout，顺序是生成 response、拼接 query/response、计算 reward、交给 trainer 更新。[奖励模型训练](../../notes/训练与对齐/ppo/train_reward.py) · [PPO 训练器](../../notes/训练与对齐/ppo/train_ppo.py)
 
 ## GRPO 的基线来自同题回答
 
-组相对策略优化（Group Relative Policy Optimization，GRPO）对同一提示采样 G 个回答，分别打分，以组内均值作为基线。一个常用版本为 Aᵢ=(rᵢ−组均值)/(组标准差+ε)。用这个优势代替单独训练的价值网络，继续对生成 token 计算概率比、裁剪项，并可加入参考策略 KL 惩罚。有序列级奖励时，一条回答中的多个 token 往往共享该优势。长短答案的聚合方式和标准差约定应一并记录。[DeepSeekMath 论文](https://arxiv.org/abs/2402.03300) · [原始 GRPO 推导](../../notes/训练与对齐/grpo/GRPO.md)
+组相对策略优化（Group Relative Policy Optimization，GRPO）对同一提示采样 G 个回答，分别打分，以组内均值作为基线。一个常用版本为 $A_i=(r_i-\bar r)/(\sigma_r+\varepsilon)$，其中 $\bar r$、$\sigma_r$ 分别是组内奖励的均值和标准差。用这个优势代替单独训练的价值网络，继续对生成 token 计算概率比、裁剪项，并可加入参考策略 KL 惩罚。有序列级奖励时，一条回答中的多个 token 往往共享该优势。长短答案的聚合方式和标准差约定应一并记录。[DeepSeekMath 论文](https://arxiv.org/abs/2402.03300) · [原始 GRPO 推导](../../notes/训练与对齐/grpo/GRPO.md)
 
 一组得分 [0,0,1,1]，按总体标准差计算得到均值 0.5、标准差 0.5、优势约 [−1,−1,+1,+1]。如果整组全为 1，奖励项的优势为零，算法无法从该组区分回答。因而奖励饱和、采样多样性过低与奖励程序写错会有相似的训练曲线。检查组内方差、抽样回答、裁剪比例和 KL，比单看平均奖励更容易定位问题。
 

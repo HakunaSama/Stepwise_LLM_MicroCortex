@@ -1,7 +1,17 @@
 (() => {
   "use strict";
   const isLocalFile = location.protocol === "file:";
+  const edition = document.querySelector('meta[name="reader-edition"]')?.content;
+  function editionLink(href) {
+    if (isLocalFile || !edition || !/^[^/?#:]+\.html(?:#.*)?$/.test(href)) return href;
+    return href.replace(/\.html(?=#|$)/, ".html?v=" + edition);
+  }
   if (!isLocalFile) {
+    document.querySelectorAll("a[href]").forEach(link => {
+      const href = link.getAttribute("href");
+      const versioned = editionLink(href);
+      if (versioned !== href) link.setAttribute("href", versioned);
+    });
     document.querySelectorAll("a[data-remote]").forEach(link => { link.href = link.dataset.remote; });
   }
 
@@ -183,7 +193,7 @@
     if (suggestions) suggestions.hidden = terms.length > 0;
     results.replaceChildren();
     if (!terms.length) {
-      status.textContent = "可搜索章节正文、资料索引和实验源码。";
+      status.textContent = "可搜索教材章节、原始笔记和实验源码。";
       return;
     }
     const matches = [];
@@ -205,7 +215,7 @@
       matches.length > limit ? `找到 ${matches.length} 处匹配，显示前 ${limit} 处。` : `找到 ${matches.length} 处匹配。`;
     for (const {entry,position} of matches.slice(0,limit)) {
       const link = document.createElement("a");
-      link.href = entry.url;
+      link.href = editionLink(entry.url);
       const book = document.createElement("small");
       book.textContent = entry.book;
       const title = document.createElement("strong");

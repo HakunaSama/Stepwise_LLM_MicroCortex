@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>GPT 系列 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>GPT 系列</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e8af84e4bcb0e4b88ee8aebae69687">评估与论文</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/README.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#gpt1improving-language-understanding-by-generative-pre-training通过生成式的预训练改进自然语言的理解">GPT1：Improving Language Understanding by Generative Pre-Training——通过生成式的预训练改进自然语言的理解</a><a href="#训练数据">训练数据：</a><a href="#bert">Bert：</a><a href="#gpt2language-models-are-unsupervised-multitask-learner语言模型是非监督的多任务学习器">GPT2：Language models are unsupervised multitask learner——语言模型是非监督的多任务学习器</a><a href="#gpt4">GPT4：</a><a href="#openai炼丹秘籍">OpenAI炼丹秘籍</a></nav></details></nav></div></header><article class="prose"><h2 id="gpt1improving-language-understanding-by-generative-pre-training通过生成式的预训练改进自然语言的理解">GPT1：Improving Language Understanding by Generative Pre-Training——通过生成式的预训练改进自然语言的理解</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250703235327699.png" alt="image-20250703235327699" loading="lazy" decoding="async" /></p>
+<p>动机：</p>
+<p>当时所有的NLP任务都需要大量的标注数据，在一个任务训练好的模型，不能应用到另一个任务，但当时在计算机视觉方向，得益于imagenet大量标注的数据集，通过在imagenet上预训练的模型，然后将其运用在其他下游子任务上，通过少量的标注数据做模型微调已经风生水起了，openai想做一个自然语言处理领域的预训练模型</p>
+<p>NLP领域预训练的难点：</p>
+<p>1.没有像imagenet那样大量的文本标注数据；</p>
+<p>2.需要找个模型架构，这个架构在训练好了之后对下游具体任务修改要尽可能的少，最好只需要加个简单的分类头就能工作；</p>
+<p>对于没有标注数据的问题，openai自然想到的就是通过语言模型自回归的方式来训练模型，也就是输入一段文本，让模型根据之前的文字，预测下一个字，</p>
+<p>模型架构的选择：当时transformer架构出来没有多久，openai在rnn还是transformer上进行了比较，最终选择了transformer，因为发现transformer架构能更好地记住训练数据中的模式，也能更好迁移到下游任务，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704000115531.png" alt="image-20250704000115531" loading="lazy" decoding="async" /></p>
+<p>gpt1的网络结构只利用了transformer的decoder部分，并做了简化，因为没有encoder部分了，不需要参考encoder部分的输出，就去掉了decoder的cross attention部分，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704000207582.png" alt="image-20250704000207582" loading="lazy" decoding="async" /></p>
+<p>输入是text经过tokenizer分词，然后embedding编码，再加上位置编码，经过mask多头注意力机制，经过一个残差连接，一个LayerNorm，一个前向传播，残差链接，LayerNorm，最后我们看到有两个输出，一个是Text Prediction，就是我们所说的语言模型自回归部分，输入一段文字预测下一个字；一个是Task Classifier，它是用来做下游微调任务的，预训练时并不使用，所以gpt1是一个decoder only模型，有12个decoder block，隐藏层维度为768，注意力机制有12个头，一共1.17亿个参数，其中embedding不像原来的transformer通过sin和cos函数生成位置编码，而是直接给了一组可学习参数，让模型在训练过程中自己学习位置编码，模型中用了glue激活函数</p>
+<p><strong>gpt1的预训练：</strong></p>
+<p>语言模型似然函数：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>L</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>t</mi></munder><mi>l</mi><mi>o</mi><mi>g</mi><mi>P</mi><mo stretchy="false">(</mo><msub><mi>u</mi><mi>i</mi></msub><mo stretchy="false">|</mo><msub><mi>u</mi><mrow><mi>i</mi><mo>−</mo><mi>k</mi></mrow></msub><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><msub><mi>u</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mi>;</mi><mi>θ</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>对于一个文本序列，利用k个连续的token预测下一个token，每个token出现的概率都由模型参数和它前k个token决定，对于文本中所有token出现的概率相乘，也就是这段文本整体的概率，让这段文本整体出现的概率最大，它的模型参数就是我们要求的模型参数，多个token概率相乘，可以转换为它们的log相加，这就是gpt1这个语言模型的似然函数，我们通过优化模型参数，最大化这个似然函数就得到了我们想要的语言模型，</p>
+<p>如何得到下一个词的概率：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><mi>U</mi><msub><mi>W</mi><mi>e</mi></msub><mo>+</mo><msub><mi>W</mi><mi>p</mi></msub></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>h</mi><mi>l</mi></msub><mo>=</mo><mi>d</mi><mi>e</mi><mi>c</mi><mi>o</mi><mi>d</mi><mi>e</mi><mi>r</mi><mi>_</mi><mi>b</mi><mi>l</mi><mi>o</mi><mi>c</mi><mi>k</mi><mo stretchy="false">(</mo><msub><mi>h</mi><mrow><mi>l</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>∀</mo><mi>l</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>1</mn><mo>,</mo><mi>n</mi><mo stretchy="false">]</mo></mtd></mtr><mtr><mtd columnalign="left"><mi>P</mi><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo><mo>=</mo><mi>s</mi><mi>o</mi><mi>f</mi><mi>t</mi><mi>m</mi><mi>a</mi><mi>x</mi><mo stretchy="false">(</mo><msub><mi>h</mi><mi>n</mi></msub><msubsup><mi>W</mi><mi>e</mi><mo>⊤</mo></msubsup><mo stretchy="false">)</mo></mtd></mtr></mtable></mrow></math>
+</div>
+<p>首先我们拿到的是输入序列的token id，经过<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>e</mi></msub></mrow></math></span>也就是embedding矩阵，生成token的embedding，再加上位置编码<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>W</mi><mi>p</mi></msub></mrow></math></span>；然后经过12个decoder_block的学习；最后再乘以embedding矩阵的转置，再通过softmax转化为下一个token在字典中所有token上的概率分布。</p>
+<p>需要注意的是在gpt1中，embedding矩阵和最后分类头线性层这里共享权重，embedding矩阵是将字典长度转化成隐藏层维度，它的转置刚好将隐藏层的维度转换为字典长度，其实就是tie weight，之所以这么做是因为之前的模型都很小，词典一般比较大，embedding矩阵大小占整个模型参数比重比较大，通过共享参数可以显著减小模型参数量，后来随着模型越来越大，embedding参数占整个模型参数比重不大，也有很多模型选择独立训练分类头。</p>
+<p>通过上面的预训练，就得到了openai期望的针对自然语言理解任务的预训练模型了，后面就需要根据下游任务进行微调了，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704013901383.png" alt="image-20250704013901383" loading="lazy" decoding="async" /></p>
+<p>openai的做法是给文本加上一些特殊的token，来让模型进行具体的任务，通过训练模型见到这些特殊的token，就知道下面不是预测下一个token了，而是要做一个具体的语义提取任务了，</p>
+<p>比如对于分类任务，就通过给文本前面加上一个表示开始的token，再加上一个结束的token，然后通过预训练的gpt1，再接一个分类线性层直接进行分类，这样的结构对预训练模型改动很小，可以充分利用到预训练模型的能力；</p>
+<p>对于文本蕴含任务（文本蕴含任务由两句话组成，前面是前提，后面是假设，判断是否可以根据前提推断出假设，结果分成三种，支持、反对和不相关，比如前提是我刚吃完饭，那么推断出我不饿，这个推断是支持，我刚吃完饭推断出我很饿，这个推断就是反对，我刚吃完饭推断出我喜欢学习，这个推断就是不相关），同样有开始的token和结束的token，另外在前提和假设这两句话之间加了一个分割的token，把这一系列token传给gpt1，最后接一个三分类的线性头；</p>
+<p>在语义相似度任务上，同样是加上开始结束分割token，因为相似度任务是对称的，所以它交换两句话的位置，调用两次gpt1预训练模型，让模型学习到这种对称性，最后把两次输出的tensor相加，再加一个线性层来做相似性分类；</p>
+<p>多选题是通过把问题和每个选项组成一个token，输入gpt1预训练模型，每个序列经过一个线性层转化成一个数字，然后将多个选项对应的多个数字，通过一个softmax转换为每个选项被选中的概率。</p>
+<p>gpt1通过给输入插入开始分割和结束三种特殊的token，再调用预训练模型的方式，解决了NLP下游任务训练的问题，在下游任务训练时，gpt1不光考虑本身的下游任务的训练目标，还同时进行语言模型的自回归训练，通过给两个任务的loss分配不同的权重来一起训练模型。</p>
+<h2 id="训练数据">训练数据：</h2>
+<p>gpt1用了BooksCorpus语料，包含了7000多本未发表的书，有8亿个词；</p>
+<p>训练时上下文长度为512；batchsize为32；</p>
+<p>在gpt1发表没有多久之后，bert出现了，</p>
+<h2 id="bert">Bert：</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704015409236.png" alt="image-20250704015409236" loading="lazy" decoding="async" /></p>
+<p>它和gpt1不同的是bert使用了transformer的encoder层来做语义提取，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704015509147.png" alt="image-20250704015509147" loading="lazy" decoding="async" /></p>
+<p>由于encoder对于输入的token，每个token不光能够看到自己前面的token，还能看到自己后面的token，更加适合做语义提取，所以在传统nlp领域全面优于gpt1，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704015629073.png" alt="image-20250704015629073" loading="lazy" decoding="async" /></p>
+<h2 id="gpt2language-models-are-unsupervised-multitask-learner语言模型是非监督的多任务学习器">GPT2：Language models are unsupervised multitask learner——语言模型是非监督的多任务学习器</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704015811981.png" alt="image-20250704015811981" loading="lazy" decoding="async" /></p>
+<p><strong>动机：</strong></p>
+<p>虽然gpt1和bert将预训练模型引入了nlp领域，但是下游任务还是需要收集一些数据进行微调，gpt2希望能够通过预训练模型可以解决所有下游任务，不通过微调怎么让预训练模型解决下游任务呢？</p>
+<p>在gpt1中是在微调中引入了特殊的token，来让模型进行下游任务，也就是通过输入input，直接让模型可以输出output，</p>
+<p>gpt2不进行下游任务微调了，那预测时就不能引入模型训练时没有见过的token了，所以只能通过自然语言处理的方式告诉模型要做什么了，就自然引入了prompt，gpt2在做任务时，输入就是input+prompt对任务进行描述，然后让模型输出output</p>
+<p>比如对于情感分类：</p>
+<p>gpt1的输入：&lt;start&gt;今天这家餐厅的服务真的很棒！&lt;extract&gt;</p>
+<p>gpt2的输入：判断下面这个句子的情绪是正面的还是负面的：今天这家餐厅的服务真的很棒！</p>
+<p><strong>模型修改：</strong></p>
+<p>1.将LayerNorm从每个block的输出位置移动到了输入的位置，之前是先做attention再做LayerNorm，现在是先做LayerNorm再做attention，这样让训练更稳定，并在最后一个子层的自注意机制后加上一个LayerNorm；</p>
+<p>2.残差层的初始化参数随着层数增加而减小，这样更加便于梯度向前传递；</p>
+<p>3.扩大字典到50257个token；</p>
+<p>4.模型参数达到15.42亿。</p>
+<p><strong>训练修改：</strong></p>
+<p>1.训练的上下文也从512扩展到了1024；</p>
+<p>2.batchsize从32扩展到了512；</p>
+<p>3.训练数据用到了redis里面优质的网页，共800万文本，40GB文字。</p>
+<p>gpt2在许多现有任务中已经表现出了不错的性能，但是还远远没有达到碾压其他通过监督训练得到的模型，但是openai发现随着模型的增大，性能一直还有提升的空间</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704020848327.png" alt="image-20250704020848327" loading="lazy" decoding="async" /></p>
+<p>GPT3：Language Models are Few-Shot Learners——语言模型可以通过几个样本学习</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704021001558.png" alt="image-20250704021001558" loading="lazy" decoding="async" /></p>
+<p><strong>动机：</strong></p>
+<p>人类在做一个语言任务时，只需要给几个例子就可以了，但是传统的bert和gpt1还是需要成千上万的下游任务的例子，是否可以在prompt里提供几个样本，不用通过微调就能提升模型的性能呢？gpt2已经展示出只做预训练不做微调的可能性，gpt3就是延续gpt2的思想，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704021248108.png" alt="image-20250704021248108" loading="lazy" decoding="async" /></p>
+<p>微调就是给一个样本，然后进行一次训练，传播一次梯度，修改模型参数，zero-shot就是直接通过prompt命令模型做一个任务，比如这里让模型把cheese翻译成法语；one-shot就是给模型命令后再给一个例子，然后让模型把cheese翻译成法语；few-shot就是给模型命令后，在给模型多个把英文翻译成法语的例子，然后让模型把cheese翻译成法语；</p>
+<p><strong>模型修改：</strong></p>
+<p>和gpt2一样，但是引入了稀疏注意力机制，原来我们讲的注意力是每个token要和它之前所有的token做注意力计算，但是稀疏注意力机制每个token只选择它前面部分的token做注意力计算。</p>
+<p>gpt3最大的模型参数达到了1750亿，在3000亿个token上进行训练。</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704021730378.png" alt="image-20250704021730378" loading="lazy" decoding="async" /></p>
+<p><strong>训练数据：</strong></p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704021824358.png" alt="image-20250704021824358" loading="lazy" decoding="async" /></p>
+<p>gpt3的训练数据用到了Common Crawl并做了数据清洗，虽然Common Crawl里的数据量最大，但是训练时采样权重最小，wikipedia的数据量最小，但采样权重最大；</p>
+<p>gpt3训练时上下文长度翻倍到了2048，batchsize达到了恐怖的320万。。。</p>
+<p><strong>结果：</strong></p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704022038618.png" alt="image-20250704022038618" loading="lazy" decoding="async" /></p>
+<p>可以看到few-shot效果明显好于zero-shot和one-shot，</p>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704022049156.png" alt="image-20250704022049156" loading="lazy" decoding="async" /></p>
+<p>可以看到175B的模型的few-shot能力已经高于其他经过微调的模型了。</p>
+<h2 id="gpt4">GPT4：</h2>
+<p>gpt4的技术报告有用的信息非常少。。。</p>
+<p>gpt4是一个多模态的模型，输入可以是文本也可以是文本和图片，输出只能是文本。</p>
+<p>为数不多的有用内容：</p>
+<p>模型的能力是在预训练的时候获得的，基于人类反馈的强化学习，之能让模型和人类意图对齐，让模型回答更加符合人类期望，并不能提高模型表现，如果强化学习做的不好，还可能破坏模型原有的能力。</p>
+<p>gpt4可以介绍的学习内容非常少，大家自行去体验把。</p>
+<h2 id="openai炼丹秘籍">OpenAI炼丹秘籍</h2>
+<p><img src="images/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt/assets/image-20250704022616527.png" alt="image-20250704022616527" loading="lazy" decoding="async" /></p>
+<p>训练大模型是非常昂贵的，最好在训练前就提前知道要训练的这个大模型最终的效果，这很难，但是openai可以做到，他们训练比gpt4小一万倍的模型，观察它的模型表现，然后可以准确推断出gpt4最终的模型表现，但是在技术报告中并没有提及他们是怎么做到这一点的，而meta在llama3的发布文章中也说到他们可以根据小模型的能力推算出大模型的能力，当然也没有说是怎么做到的</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

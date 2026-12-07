@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>MoE · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>MoE</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e6a8a1e59e8be69eb6e69e84">模型架构</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/MoE.md">GitHub 原稿</a></dd></div></dl></div></header><article class="prose"><p>在预训练一个大模型的时候，如果你首先设定一个期望损失，接下来你需要决定模型的参数量，比如你选择一个10B大小的大模型，模型架构为llama架构，为了和MOE大模型有所区分，我们称之前的为稠密（dense）大模型，你也可以选择更大的参数量，比如选择50B的dense大模型，会发现增大大模型参数量，在达到同样的期望效果时，花费的训练代码会更少，但是meta认为虽然在训练时达到同样的预期效果，更大参数量的模型训练花费更少，但是在推理阶段时，更大参数量的模型花费会更大，训练只有一次，但是推理是无数次的，而MOE模型在达到同样期望效果时，训练花费计算代价会更少，而且最终推理时花费的计算代价也非常少。</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/assets/image-20250612222209740.png" alt="image-20250612222209740" loading="lazy" decoding="async" /></p>
+<p>传统的decoderonly的dense大模型架构如图所示，MOE就是对feedforward进行改造，原始的feedforward很简单，就是一个升维的线形层，比如图中就是升维到16384维度，然后再通过过一个线性层变化为原始的特征维度4096</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/assets/image-20250612222650979.png" alt="image-20250612222650979" loading="lazy" decoding="async" /></p>
+<p>MOE将原来的feedforward拆分成多个小的feedforward，这时每个小的feedforward的第一层相比dense结构的第一层的维度可以大幅减小，比如从原来的4096*16384减少为4096*4096，第二层从原来的16384*4096减少为4096*4096，这里每一个小的feedforward就被称为一个专家，对于每个输入的token应该走哪个专家网络呢？这里需要一个路由网络来决定路由网络输出，路由网络输出每个token走不同专家网络的概率值，然后找出其中排名靠前的几个专家，具体选择几个专家，是可调节的超参数，比如选择两个，然后让token的特征通过选择的两个专家网络，得到两个维度为4096的特征向量，然后再根据路由网络输出的专家权重进行加权求和，就是混合专家层最终对于该token的输出了，专家的选择是对每一个token进行的而不是对一个序列。</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/assets/image-20250612223438606.png" alt="image-20250612223438606" loading="lazy" decoding="async" /></p>
+<p>接下来通过代码来看一下MOE层该如何实现</p>
+<pre><code class="syntax" data-language="python"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
+
+<span class="c1">#专家网络的定义，有两个线性层</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExpertNetwork</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">hidden_size</span><span class="p">,</span><span class="n">intermediate_size</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="o">=</span><span class="n">hidden_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">intermediate_size</span><span class="o">=</span><span class="n">intermediate_size</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+        <span class="c1"># 专家网络就是两个线性层</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">linear1</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_size</span><span class="p">,</span><span class="n">intermediate_size</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">linear2</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">intermediate_size</span><span class="p">,</span><span class="n">hidden_size</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">x</span><span class="p">):</span>
+        <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">linear1</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">output</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">linear2</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">output</span>
+
+<span class="c1">#路由网络定义，可以认为它就是对多个专家进行分类</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Router</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">hidden_size</span><span class="p">,</span><span class="n">expert_num</span><span class="p">,</span><span class="n">top_k</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="c1"># 路由网络是一个线性层，输入hidden_size，输出expert_num，代表每个专家的概率</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_size</span><span class="p">,</span><span class="n">expert_num</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">top_k</span><span class="o">=</span><span class="n">top_k</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="o">=</span><span class="n">hidden_size</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">x</span><span class="p">):</span>
+        <span class="c1">#对输入的形状进行修改，从原来的(batch_size,seq_len,hidden_size)变成(token_num,hidden_size)</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">)</span><span class="c1">#将x以hidden_size为最后一维重整</span>
+        <span class="c1"># 将当前batch所有的token输入路由网络</span>
+        <span class="n">x</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="c1"># 每个专家的选择权重</span>
+        <span class="n">topk_weight</span><span class="p">,</span><span class="n">topk_idx</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">topk</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="n">k</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">topk</span><span class="p">,</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span><span class="nb">sorted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="c1"># 对topk权重重新归一化，因为现在topk的权重之和不为1</span>
+        <span class="n">topk_weight</span><span class="o">=</span><span class="n">topk_weight</span><span class="o">/</span><span class="n">topk_weight</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span><span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="c1"># 返回topk个专家的权重和</span>
+        <span class="k">return</span> <span class="n">topk_weight</span><span class="p">,</span><span class="n">topk_idx</span>
+&#32;&#32;&#32;&#32;
+<span class="k">class</span><span class="w"> </span><span class="nc">MOELayer</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">hidden_size</span><span class="p">,</span><span class="n">intermediate_size</span><span class="p">,</span><span class="n">expert_num</span><span class="p">,</span><span class="n">top_k</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="o">=</span><span class="n">hidden_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">intermediate_size</span><span class="o">=</span><span class="n">intermediate_size</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">expert_num</span><span class="o">=</span><span class="n">expert_num</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">top_k</span><span class="o">=</span><span class="n">top_k</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">experts</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">ModuleList</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">ExpertNetwork</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">intermediate_size</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expert_num</span><span class="p">)]</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="o">=</span><span class="n">Router</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">expert_num</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">top_k</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">x</span><span class="p">):</span> <span class="c1">#x形状(batch_szie,seq_len,hidden_size)</span>
+        <span class="n">batch_size</span><span class="p">,</span><span class="n">seq_len</span><span class="p">,</span><span class="n">_</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+        <span class="n">token_num</span><span class="o">=</span><span class="n">batch_size</span><span class="o">*</span><span class="n">seq_len</span>
+        <span class="c1">#改变输入的维度为(token_nums,hidden_size)，也就是把所有的token拉平</span>
+        <span class="n">x_flaten</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">token_num</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">)</span>
+        <span class="c1">#通过路由获得每个token的topk专家选择的权重和索引，形状均为(N,top_k)</span>
+        <span class="n">topk_weight</span><span class="p">,</span><span class="n">topk_idx</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">router</span><span class="p">(</span><span class="n">x_flaten</span><span class="p">)</span>
+        <span class="c1">#初始化输出张量</span>
+        <span class="n">output</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x_flaten</span><span class="p">)</span>
+        <span class="c1">#这里用的是遍历所有token的方式是为了便于理解，其实有更加优雅的方式</span>
+        <span class="k">for</span> <span class="n">token_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">token_num</span><span class="p">):</span>
+            <span class="c1">#遍历当前token前top_k选择的专家idx</span>
+            <span class="k">for</span> <span class="n">expert_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">top_k</span><span class="p">):</span>
+                <span class="c1">#让token通过当前选择的专家</span>
+                <span class="c1"># topk_idx[token_idx,expert_idx]为token_idx这个token的第expert_idx个选中专家编号</span>
+                <span class="n">expert</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">experts</span><span class="p">[</span><span class="n">topk_idx</span><span class="p">[</span><span class="n">token_idx</span><span class="p">,</span><span class="n">expert_idx</span><span class="p">]]</span>
+                <span class="c1">#将当前专家输出乘以专家权重加到最终的结果上</span>
+                <span class="n">output</span><span class="p">[</span><span class="n">token_idx</span><span class="p">]</span><span class="o">+=</span><span class="n">topk_weight</span><span class="p">[</span><span class="n">token_idx</span><span class="p">,</span><span class="n">expert_idx</span><span class="p">]</span><span class="o">*</span><span class="n">expert</span><span class="p">(</span><span class="n">x_flat</span><span class="p">[</span><span class="n">token_idx</span><span class="p">])</span>
+        <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span><span class="n">seq_len</span><span class="p">,</span><span class="bp">self</span><span class="o">.</span><span class="n">hidden_size</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">output</span>
+&#32;&#32;&#32;&#32;
+<span class="n">HIDDEN_SIZE</span><span class="o">=</span><span class="mi">4096</span>
+<span class="n">INTERMEDIATE_SIZE</span><span class="o">=</span><span class="mi">2048</span>
+<span class="n">EXPERT_NUM</span><span class="o">=</span><span class="mi">8</span>
+<span class="n">TOP_K</span><span class="o">=</span><span class="mi">2</span>
+
+<span class="n">inputs</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span><span class="mi">11</span><span class="p">,</span><span class="mi">4096</span><span class="p">))</span>
+<span class="n">moe_layer</span><span class="o">=</span><span class="n">MOELayer</span><span class="p">(</span><span class="n">HIDDEN_SIZE</span><span class="p">,</span><span class="n">INTERMEDIATE_SIZE</span><span class="p">,</span><span class="n">EXPERT_NUM</span><span class="p">,</span><span class="n">TOP_K</span><span class="p">)</span>
+<span class="n">outputs</span><span class="o">=</span><span class="n">moe_layer</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">outputs</span><span class="o">.</span><span class="n">size</span><span class="p">())</span>
+</code></pre>
+<h3 id="moe特点">MOE特点</h3>
+<ul>
+<li>在相同的计算代价下，MOE可以增大网络参数规模，性能更好。</li>
+<li>基本可以达到相同参数规模的dense网络性能。</li>
+<li>相比同等参数规模的dense网络，计算代价更小。</li>
+<li>相比同等参数规模的dense网络，所有专家网络参数都是要加载在显存中的，所以显存占用不变。</li>
+<li>可能有专家负载不均衡问题，训练难度增大。可能大量的token都被少数的几个专家处理，而其他专家占用网络参数，但是却很少激活，就好比医院中的冷门科室，没什么活，但是还要领着工资。</li>
+</ul>
+<p>为了让MOE模型里的专家负载均衡，有以下解决办法</p>
+<ul>
+<li>训练时对每个token至少选择2个专家，选择top1专家和在剩余专家里按照权重作为概率再选择一个。</li>
+<li>给每个专家设置token容量，也就是这个专家在一个batch里能处理最多的token数，达到容量后，则跳过处理，对分配给这个专家的token输出全为0，token就直接通过残差连接下一层了。</li>
+<li>设置一个负载均衡的辅助损失。</li>
+</ul>
+<h3 id="负载均衡损失">负载均衡损失</h3>
+<p>希望每个专家被调用的概率是相等的，频率fi=(该专家被调用的次数)/(所有专家被调用的次数)</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><mo stretchy="false">(</mo><msub><mi>f</mi><mi>i</mi></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math>
+</div>
+<p>假设有两个专家</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><msub><mi>f</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn><mi>;</mi><msub><mi>f</mi><mn>2</mn></msub><mo>=</mo><mn>0</mn><mi>;</mi><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><msup><mn>1</mn><mn>2</mn></msup><mo>+</mo><msup><mn>0</mn><mn>2</mn></msup><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>f</mi><mn>1</mn></msub><mo>=</mo><mn>0.8</mn><mi>;</mi><msub><mi>f</mi><mn>2</mn></msub><mo>=</mo><mn>0.2</mn><mi>;</mi><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><msup><mn>0.8</mn><mn>2</mn></msup><mo>+</mo><msup><mn>0.2</mn><mn>2</mn></msup><mo>=</mo><mn>0.68</mn></mtd></mtr><mtr><mtd columnalign="left"><msub><mi>f</mi><mn>1</mn></msub><mo>=</mo><mn>0.5</mn><mi>;</mi><msub><mi>f</mi><mn>2</mn></msub><mo>=</mo><mn>0.5</mn><mi>;</mi><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><msup><mn>0.5</mn><mn>2</mn></msup><mo>+</mo><msup><mn>0.5</mn><mn>2</mn></msup><mo>=</mo><mn>0.5</mn></mtd></mtr></mtable></mrow></math>
+</div>
+<p>这里可以通过柯西不等式证明负载均衡时损失函数的值最小。</p>
+<p>但是这个损失函数并不能直接拿来用，因为我们计算每个专家被调用的频率需要统计每个专家被调用的次数，而每个专家是否被调用，是通过topk操作进行的，topk操作是根据权重进行的一个选择操作，不是数值运算，是不可微的，无法通过梯度下降进行优化，所以有一个近似的做法，就是把频率的平方中的频率fi用概率pi来代替，<strong>pi是一个批次中所有token对该专家的路由的概率的平均值</strong>，理论上对该专家的路由的平均概率应该等于选择该专家的频率，同时路由的平均概率是通过softmax进行数值计算得到的，是可微的，可以通过梯度下降进行优化，所以最终的损失函数如下所示。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><mo stretchy="false">(</mo><msub><mi>f</mi><mi>i</mi></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>→</mo><mi>l</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>b</mi><mi>a</mi><mi>l</mi><mi>a</mi><mi>n</mi><mi>c</mi><mi>e</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><msub><mi>f</mi><mi>i</mi></msub><msub><mi>p</mi><mi>i</mi></msub></mrow></math>
+</div>
+<p>这个公式的含义是当前batch的负载均衡损失是：x专家出现的频率*所有token选择x专家概率的平均值，进行所有专家求和的值。</p>
+<h3 id="deepseekmoe迈向让专家更加专精的moe语言模型">DeepSeekMoE：迈向让专家更加专精的MOE语言模型</h3>
+<p>基础的MOE实现，假设有n个专家，每次选择两个专家，deepseek认为传统的moe设置的专家数太少了，导致没个专家学习了过多彼此不相关的知识，从而不够专精，好比医院里只有两名医生，那每个医生需要掌握的医学领域就太广泛了，deepseek将专家进行更进一步细分，同时每个专家的网络也变小了，将原来的N个专家变成2N个专家，每个专家网络参数也为原来专家的一半，在网络前向传播时，维持了和之前网络同样的计算代价的前提下，就可以激活四个专家。原来从8个专家中选择两个专家的组合为28种，而从16个专家中选择4个专家的组合为1820种，对专家进行细分可以得到更加灵活的专家组合。</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/assets/image-20250612235015497.png" alt="image-20250612235015497" loading="lazy" decoding="async" />所有专家可能都要学习一些基础的通用的能力，是否可以将所有专家都要学习的通用基础能力提取出来作为共享专家，共享专家保证每次都被激活，负责所有专家原来都需要的通用能力，就好比医院中的护理科室，所有科室都需要护理科的能力，那就把护理能力作为一个单独的科室，每个病人都要经过护理科的处理。</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts/assets/image-20250612235353784.png" alt="image-20250612235353784" loading="lazy" decoding="async" /></p>
+<p>DeepSeekMoE的性能已经达到MoE模型的极限，基本与每次都全部激活的Dense网络的性能相当。</p>
+<h3 id="deepseekmoe源码实现">DeepSeekMoE源码实现</h3>
+<pre><code class="syntax" data-language="python"><span class="k">class</span><span class="w"> </span><span class="nc">DeepseekMoe</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&#39;&#39;&#39;</span>
+<span class="sd">    包含共享专家的混合专家模型</span>
+<span class="sd">    &#39;&#39;&#39;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">config</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">=</span><span class="n">config</span>
+        <span class="c1"># 每个token的专家数</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">num_experts_per_tok</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">num_experts_per_tok</span>
+        <span class="c1"># 定义专家</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">experts</span><span class="o">=</span><span class="n">nn</span><span class="o">.</span><span class="n">ModuleList</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">DeepseekMLP</span><span class="p">(</span><span class="n">config</span><span class="p">,</span><span class="n">intermediate_size</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">moe_intermediate_size</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">n_routed_experts</span><span class="p">)]</span>
+        <span class="p">)</span>
+        <span class="c1"># 定义路由网络</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gate</span><span class="o">=</span><span class="n">MoEGate</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">n_shared_experts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">intermediate_size</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">moe_intermediate_size</span><span class="o">*</span><span class="n">config</span><span class="o">.</span><span class="n">n_shared_experts</span>
+            <span class="c1"># 定义共享专家</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">shared_experts</span><span class="o">=</span><span class="n">DeepseekMLP</span><span class="p">(</span><span class="n">config</span><span class="p">,</span><span class="n">intermediate_size</span><span class="o">=</span><span class="n">intermediate_size</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">hidden_states</span><span class="p">):</span>
+        <span class="n">identity</span><span class="o">=</span><span class="n">hidden_states</span>
+        <span class="n">orig_shape</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">shape</span>
+        <span class="c1">#经过路由网络得到所有token的topk的专家的index和权重以及一个负载均衡的辅助损失</span>
+        <span class="n">topk_idx</span><span class="p">,</span><span class="n">topk_weight</span><span class="p">,</span><span class="n">aus_loss</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">gate</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">)</span>
+        <span class="c1"># 将所有token展平</span>
+        <span class="n">flat_topk_idx</span><span class="o">=</span><span class="n">topk_idx</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="p">:</span>
+            <span class="n">hidden_states</span><span class="o">=</span><span class="n">hidden_states</span><span class="o">.</span><span class="n">repeat_interleave</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_experts_per_tok</span><span class="p">,</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">y</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">)</span>
+            <span class="c1">#对每个专家进行循环，i是专家索引，</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span><span class="n">expert</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">experts</span><span class="p">):</span>
+                <span class="c1">#提取所有需要该专家处理的token，也就是topk的索引与当前专家索引相等的，用该专家一次性进行处理，提升了处理性能</span>
+                <span class="n">y</span><span class="p">[</span><span class="n">flat_topk_idx</span><span class="o">==</span><span class="n">i</span><span class="p">]</span><span class="o">=</span><span class="n">expert</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">[</span><span class="n">flat_topk_idx</span><span class="o">==</span><span class="n">i</span><span class="p">])</span>
+            <span class="c1">#乘以专家的路由权重</span>
+            <span class="n">y</span><span class="o">=</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">*</span><span class="n">topk_weight</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">*</span><span class="n">topk_weight</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">*</span><span class="n">orig_shape</span><span class="p">)</span>
+            <span class="c1">#加上辅助负载均衡损失</span>
+            <span class="n">y</span><span class="o">=</span><span class="n">AddAuxiliaryLoss</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="n">aux_loss</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">y</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">moe_infer</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">,</span><span class="n">flat_topk_idx</span><span class="p">,</span><span class="n">topk_weight</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">*</span><span class="n">orig_shape</span><span class="p">)</span>
+        <span class="c1">#如果有共享专家</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">n_shared_experts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1">#在结果上加上共享专家对所有token的处理结果</span>
+            <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="o">+</span><span class="bp">self</span><span class="o">.</span><span class="n">shared_experts</span><span class="p">(</span><span class="n">identity</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">y</span>
+</code></pre>
+<p>注意：当你的模型从MLP替换成MoE后会发现极大增加了参数量，这是正常的，例如，在MicroCortex模型中使用MLP和使用MoE分别的单层参数量对比如下：</p>
+<p>MLP：</p>
+<pre><code class="syntax" data-language="">model.layers.0.mlp.gate_proj.weight                          0.721M (1408, 512)
+model.layers.0.mlp.down_proj.weight                          0.721M (512, 1408)
+model.layers.0.mlp.up_proj.weight                            0.721M (1408, 512)
+总计2.163M
+</code></pre>
+<p>MoE</p>
+<pre><code class="syntax" data-language="">model.layers.0.mlp.experts.0.gate_proj.weight                0.721M (1408, 512)
+model.layers.0.mlp.experts.0.down_proj.weight                0.721M (512, 1408)
+model.layers.0.mlp.experts.0.up_proj.weight                  0.721M (1408, 512)
+model.layers.0.mlp.experts.1.gate_proj.weight                0.721M (1408, 512)
+model.layers.0.mlp.experts.1.down_proj.weight                0.721M (512, 1408)
+model.layers.0.mlp.experts.1.up_proj.weight                  0.721M (1408, 512)
+model.layers.0.mlp.experts.2.gate_proj.weight                0.721M (1408, 512)
+model.layers.0.mlp.experts.2.down_proj.weight                0.721M (512, 1408)
+model.layers.0.mlp.experts.2.up_proj.weight                  0.721M (1408, 512)
+model.layers.0.mlp.experts.3.gate_proj.weight                0.721M (1408, 512)
+model.layers.0.mlp.experts.3.down_proj.weight                0.721M (512, 1408)
+model.layers.0.mlp.experts.3.up_proj.weight                  0.721M (1408, 512)
+model.layers.0.mlp.gate.weight                               0.002M (4, 512)
+model.layers.0.mlp.shared_experts.0.gate_proj.weight         0.721M (1408, 512)
+model.layers.0.mlp.shared_experts.0.down_proj.weight         0.721M (512, 1408)
+model.layers.0.mlp.shared_experts.0.up_proj.weight           0.721M (1408, 512)
+总计：10.817M
+</code></pre>
+<p>每一层相差8.654，总共8层的情况下，仅仅MoE层就增加了69.232M的参数</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>
