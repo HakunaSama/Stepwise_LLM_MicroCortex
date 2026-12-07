@@ -20,39 +20,42 @@
 
 ### 项目文件阅读顺序
 
-1. **model_microcortex.ipynb** - MicroCortex模型及其配置类的定义，使用了MoE、MLA架构
-2. **llm_pretrain_dataset.py** - 预训练数据集文件，这个比较简单
-3. **train_pretrain.ipynb** - MicroCortex模型的训练流程，其中包括wandb的使用，ddp分布式训练的使用
+1. [model_microcortex.ipynb](model/model_microcortex.ipynb) - MicroCortex模型及其配置类的定义，使用了MoE、MLA架构
+2. [llm_pretrain_dataset.py](dataset/llm_pretrain_dataset.py) - 预训练数据集文件，这个比较简单
+3. [train_pretrain.ipynb](trainer/train_pretrain.ipynb) - MicroCortex模型的训练流程，其中包括wandb的使用，ddp分布式训练的使用
 
 ## 🚀 快速开始
 
 ### 环境准备
 
-首先下载数据集到./dataset文件夹，运行命令安装相关依赖：
+在仓库根目录打开终端，把训练语料放入 `projects/MicroCortex/dataset/`，然后进入文本工程安装依赖。
 
 ```shell
-pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+cd projects/MicroCortex
+python -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 ### 模型训练
+
+以下命令从文本工程目录执行。训练器按 `trainer/` 作为当前目录读取 `../model/` 和 `../dataset/`。如果想先在 CPU 上跑一个只用合成数据的例子，可以从[教材毕业实验](../../textbook/chapters/14-capstone.md)开始。
 
 #### 1. 预训练
 执行train_pretrain.py文件进行预训练，得到训练文件pretrain_512.pth
 
 ```shell
-python train_pretrain.py
+(cd trainer && python train_pretrain.py)
 ```
 
 #### 2. 指令微调
 用训练得到的pretrain_512.pth权重进行指令微调，得到微调模型full_sft_512.pth
 
 ```shell
-python train_full_sft.py
+(cd trainer && python train_full_sft.py)
 ```
 
 #### 3. 强化学习
 ```shell
-python train_dpo.py
+(cd trainer && python train_dpo.py)
 ```
 
 ### 模型评估
@@ -62,6 +65,3 @@ python train_dpo.py
 ```shell
 python eval_model.py --model_mode 1 # 默认为0：测试pretrain模型效果，设置为1：测试full_sft模型效果
 ```
-
-
-
