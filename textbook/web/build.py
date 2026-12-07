@@ -121,6 +121,7 @@ def render_math(source, options):
     # environment. Preserve the scope of the equivalent LaTeX commands.
     tex = re.sub(r"\\textcolor\s*\{([^{}]+)\}\s*\{", r"{\\color{\1} ", source)
     tex = re.sub(r"\\(begin|end)\{aligned\}", r"\\\1{split}", tex)
+    multiline_display = False
     if display:
         # A bare TeX line break maps to mspace, which browsers can lay out on
         # one line. Give multi-line derivations proper MathML table rows, while
@@ -134,9 +135,14 @@ def render_math(source, options):
                 depth -= 1
             elif part == r"\\" and depth == 0:
                 tex = r"\begin{array}{l}" + tex + r"\end{array}"
+                multiline_display = True
                 break
     try:
         formula = convert_to_element(normalize_math_relations(tex), display="block" if display else "inline")
+        if multiline_display:
+            # This synthetic table only separates display equations. Its cells
+            # should retain the surrounding display style, unlike matrix cells.
+            formula.find(".//mtable").set("displaystyle", "true")
         for node in formula.iter():
             # latex2mathml stores some glyphs in the tree as numeric entity references.
             if node.text and "&" in node.text:

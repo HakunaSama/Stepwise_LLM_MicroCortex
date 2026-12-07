@@ -22,6 +22,7 @@ $$
 然后继续阅读。""")
         equation = page.find(f".//{MATH}math")
         self.assertEqual(equation.get("display"), "block")
+        self.assertEqual(equation.find(f".//{MATH}mtable").get("displaystyle"), "true")
         self.assertEqual(len(equation.findall(f".//{MATH}mtr")), 2)
         self.assertIsNotNone(equation.find(f".//{MATH}mfrac"))
         self.assertIsNotNone(equation.find(f".//{MATH}msup"))
