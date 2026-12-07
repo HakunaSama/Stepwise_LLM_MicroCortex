@@ -4,6 +4,7 @@ import argparse
 import ast
 from collections import Counter
 from dataclasses import dataclass, field
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 import json
@@ -226,88 +227,163 @@ def parse_document(doc, context):
     doc.body = "".join(body)
 
 
-def header():
+def header(section, show_progress=False):
+    destinations = (
+        ("curriculum", "课程目录", "index.html#curriculum"),
+        ("guide", "学习指南", "guide.html"),
+        ("labs", "实验手册", "labs.html"),
+        ("sources", "资料索引", "sources.html"),
+    )
+    links = []
+    for key, label, url in destinations:
+        current = ' aria-current="location"' if key == section else ''
+        links.append(f'<a href="{url}"{current}>{label}</a>')
+    nav = "".join(links)
+    progress = '<div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>' if show_progress else ''
     return f'''<header class="mast"><div class="mast-inner">
-<a class="brand" href="index.html" aria-label="MicroCortex 首页">{COMPASS}MicroCortex</a>
-<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
-<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
-</div></header>'''
+<a class="brand" href="index.html" aria-label="MicroCortex 首页">{COMPASS}<span>MicroCortex</span></a>
+<nav class="top-nav" aria-label="主导航">{nav}</nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+<details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary><nav aria-label="移动端主导航">{nav}</nav></details></div>
+</div>{progress}</header>'''
 
 
 def layout(title, content, class_name=""):
+    home = class_name == "home-page"
+    reading = "reading" in class_name.split()
+    section = {"怎样使用这本书": "guide", "原始笔记与教材对照": "sources"}.get(title, "")
+    if not section:
+        section = "curriculum" if home or reading else "labs"
+    page_css = "home.css" if home else "reading.css"
+    suggestions = "".join(f'<button type="button" data-query="{term}">{term}</button>' for term in ("注意力", "KV 缓存", "LoRA", "多模态"))
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>{h(title)} · MicroCortex</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
-<body class="{class_name}"><a class="skip" href="#main">跳到正文</a>{header()}{content}
-<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="{REPOSITORY}">GitHub 仓库</a></footer>
-<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
-<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>'''
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f8f8f5"><title>{h(title)} · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png"><link rel="stylesheet" href="reader.css"><link rel="stylesheet" href="{page_css}"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="{class_name}"><a class="skip" href="#main">跳到正文</a>{header(section, reading)}{content}
+<footer class="footer"><div class="footer-inner"><span class="footer-name">{COMPASS}<span>MicroCortex <b>·</b> 一步一步学大模型</span></span><nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="{REPOSITORY}">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span>{suggestions}</div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>'''
 
 
 def chapter_nav(parts, current):
     blocks = []
     for part, docs in parts:
-        links = ''.join(f'<a href="{doc.url}"' + (' aria-current="page"' if doc is current else '') + f'>{numbered_title(doc)}</a>' for doc in docs)
-        blocks.append(f'<section><h3>{h(part)}</h3>{links}</section>')
-    return '<div class="chapter-nav">' + ''.join(blocks) + '<section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div>'
+        links = []
+        for doc in docs:
+            selected = ' aria-current="page"' if doc is current else ''
+            links.append(f'<a href="{h(doc.url)}"{selected}>{numbered_title(doc)}</a>')
+        opened = ' open' if current in docs else ''
+        blocks.append(f'<details{opened}><summary>{h(part)}</summary><div>{"".join(links)}</div></details>')
+    appendices = (("guide.html", "学习指南"), ("labs.html", "实验手册"), ("sources.html", "资料索引"))
+    links = []
+    for url, name in appendices:
+        selected = ' aria-current="page"' if url == current.url else ''
+        links.append(f'<a href="{url}"{selected}>{name}</a>')
+    opened = ' open' if not current.number else ''
+    blocks.append(f'<details{opened}><summary>附录</summary><div>{"".join(links)}</div></details>')
+    return '<nav class="chapter-nav" aria-label="教材章节">' + ''.join(blocks) + '</nav>'
 
 
 def page_links(neighbours):
-    labels = ("上一章", "下一章")
-    return '<nav class="turn-page" aria-label="翻章">' + ''.join(
-        f'<a href="{doc.url}"><small>{labels[i]}</small><strong>{h(doc.title)}</strong></a>' if doc else '<span></span>'
-        for i, doc in enumerate(neighbours)) + '</nav>'
+    links = []
+    for doc, direction, label in zip(neighbours, ("prev", "next"), ("上一章", "下一章")):
+        if doc:
+            links.append(f'<a class="turn-{direction}" rel="{direction}" href="{h(doc.url)}">'
+                         f'<small>{label} · 第 {h(doc.number)} 章</small><strong>{h(doc.title)}</strong></a>')
+    return '<nav class="turn-page" aria-label="翻章">' + ''.join(links) + '</nav>'
 
 
 def document_page(doc, parts, neighbours=None):
     nav = chapter_nav(parts, doc)
     contents = ''.join(f'<a href="#{h(ident)}">{h(title)}</a>' for ident, title in doc.toc)
-    breadcrumb = (f'第 {h(doc.number)} 章<span>/</span>{h(doc.part)}' if doc.number else '附录')
-    mobile = f'<details class="book-menu"><summary>全书目录</summary>{nav}</details>'
-    toc = f'<aside class="toc"><strong>本页目录</strong>{contents}</aside>' if contents else ''
-    mini_toc = f'<details class="page-menu"><summary>本页目录</summary><div>{contents}</div></details>' if contents else ''
+    breadcrumb = h(doc.part) if doc.number else '附录'
+    book_menu = f'<details class="book-menu"><summary>全书目录</summary>{nav}</details>'
+    page_menu = f'<details class="page-menu"><summary>本页小节</summary><nav aria-label="跳至小节">{contents}</nav></details>' if contents else ''
+    toc = f'<aside class="toc"><strong>本页小节</strong><nav aria-label="跳至小节">{contents}</nav></aside>' if contents else ''
+    edition = f'<span class="chapter-tag">第 <b>{h(doc.number)}</b> 章</span>' if doc.number else ''
+    labs = (f'<a class="chapter-labs" href="labs.html#chapter-{h(doc.number)}">配套实验'
+            f'<span>{len(doc.lab_paths)}</span></a>') if doc.number and doc.lab_paths else ''
+    marker = f'<div class="chapter-tools">{edition}{labs}</div>' if edition or labs else ''
+    body = doc.body.replace('<table>', '<div class="reading-table" tabindex="0" role="region" aria-label="正文表格"><table>').replace('</table>', '</table></div>')
+    variant = 'reading source-index' if doc.url == 'sources.html' else 'reading'
     return layout(doc.title, f'''<div class="reader-grid">
-<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a>{nav}</aside>
-<main id="main" class="article-main">{mobile}<div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>{breadcrumb}</p><h1>{h(doc.title)}</h1></div>{mini_toc}
-<article class="prose">{doc.body}</article>{page_links(neighbours) if neighbours else ''}</main>{toc}</div>''', 'reading')
+<aside class="side"><a class="side-home" href="index.html#curriculum">全书目录</a>{nav}</aside>
+<main id="main" class="article-main"><div class="compact-navigation">{book_menu}{page_menu}</div>
+<header class="article-head"><p class="trail"><a href="index.html">教材首页</a><span aria-hidden="true">/</span>{breadcrumb}</p>
+{marker}<h1>{h(doc.title)}</h1></header>
+<article class="prose">{body}</article>{page_links(neighbours) if neighbours else ''}</main>{toc}</div>''', variant)
 
 
 def cover_diagram():
-    # Each causal row sums to one. Scores come from a small, fixed dot-product example.
+    """Compute a small masked dot-product attention matrix for the interactive cover."""
     words = ["这", "是", "一", "本", "好", "书"]
-    q = [(0.3,1), (0.6,0.2), (-0.4,0.7), (1,0.5), (-0.8,0.8), (0.2,1.2)]
-    k = [(1,0), (-1,1), (0,-1), (0.5,1.8), (0.3,-1.4), (-0.5,1.5)]
+    queries = [(0.3, 1), (0.6, 0.2), (-0.4, 0.7), (1, 0.5), (-0.8, 0.8), (0.2, 1.2)]
+    keys = [(1, 0), (-1, 1), (0, -1), (0.5, 1.8), (0.3, -1.4), (-0.5, 1.5)]
+    column_labels = "".join(f'<b>{word}</b>' for word in words)
     rows = []
-    for r, query in enumerate(q):
-        scores = [math.exp((query[0]*a+query[1]*b)/math.sqrt(2)) for a,b in k[:r+1]]
-        weights = [s/sum(scores) for s in scores]
+    initial_readout = ""
+    for row, (query_x, query_y) in enumerate(queries):
+        scores = [(query_x * x + query_y * y) / math.sqrt(2) for x, y in keys[:row + 1]]
+        max_score = max(scores)
+        exp_scores = [math.exp(score - max_score) for score in scores]
+        denominator = sum(exp_scores)
         cells = []
-        for c, word in enumerate(words):
-            if c > r:
+        for column, key_word in enumerate(words):
+            if column > row:
                 cells.append('<i class="masked" aria-hidden="true"></i>')
+                continue
+            probability = exp_scores[column] / denominator
+            readout = f'「{words[row]}」关注「{key_word}」的权重为 {probability:.3f}'
+            selected = (row, column) == (len(words) - 1, 3)
+            if selected:
+                initial_readout = readout
+            # Match the three stops on the legend, and keep tiny cell labels legible.
+            mix = probability ** 0.65
+            dark, middle, light = (32, 50, 102), (85, 119, 243), (232, 237, 255)
+            if mix <= 0.52:
+                low, high, fraction = dark, middle, mix / 0.52
             else:
-                p = weights[c]
-                info = f'「{words[r]}」关注「{word}」的权重为 {p:.2f}'
-                cells.append(f'<button type="button" data-weight="{h(info)}" aria-label="{h(info)}" title="{h(info)}" style="--strength:{0.09 + p**0.72*0.88:.3f}"></button>')
-        rows.append(f'<div class="matrix-row"><b>{words[r]}</b>{"".join(cells)}</div>')
-    axis = '<div class="matrix-row axis"><b></b>'+''.join(f'<b>{word}</b>' for word in words)+'</div>'
-    return f'''<figure class="diagram"><div class="diagram-header"><span>因果注意力</span><code>softmax(QKᵀ/√d + M)</code></div>
-<div class="diagram-main"><div class="matrix">{axis}{''.join(rows)}</div><div class="scale"><span>高</span><i></i><span>低</span></div></div>
-<figcaption id="matrix-hint" aria-live="polite">行是当前位置，列是被关注的词。点击色块查看权重。</figcaption></figure>'''
+                low, high, fraction = middle, light, (mix - 0.52) / 0.48
+            color = [round(a + fraction * (b - a)) for a, b in zip(low, high)]
+            linear = [((c / 255 + 0.055) / 1.055) ** 2.4 for c in color]
+            luminance = sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear))
+            ink = "#02040b" if luminance >= 0.182 else "#ffffff"
+            cells.append(
+                f'<button type="button" data-query="{row}" data-key="{column}" '
+                f'data-weight="{h(readout)}" data-probability="{probability:.9f}" '
+                f'aria-label="{h(readout)}" aria-pressed="{str(selected).lower()}" '
+                f'style="--cell-bg:rgb({color[0]},{color[1]},{color[2]});--cell-ink:{ink}">{probability:.2f}</button>'
+            )
+        rows.append(f'<div class="matrix-row"><b>{words[row]}</b>{"".join(cells)}</div>')
+    return f'''<figure class="diagram" aria-labelledby="matrix-title"><div class="diagram-header">
+<div class="diagram-name"><i class="diagram-glyph" aria-hidden="true"></i><strong id="matrix-title">因果注意力矩阵</strong></div><code>softmax(QKᵀ/√d + M)</code></div>
+<div class="diagram-main"><div class="attention-plot"><span class="column-axis">被关注的词 · K</span>
+<span class="row-axis">查询 · Q</span><div class="matrix"><div class="matrix-row axis"><b></b>{column_labels}</div>{''.join(rows)}</div>
+<div class="plot-key" aria-label="权重由低到高，斜纹表示未来位置"><span class="color-key"><i></i>权重由低到高</span><span class="mask-key"><i></i>未来位置</span></div>
+</div></div><figcaption class="matrix-reading"><span class="matrix-label">选中权重</span>
+<output id="matrix-hint" aria-live="polite">{h(initial_readout)}</output></figcaption></figure>'''
 
 
 def home_page(parts, lab_count):
-    docs = [doc for _, ds in parts for doc in ds]
+    docs = [doc for _, chapters in parts for doc in chapters]
     part_cards = []
-    for part, chapters in parts:
-        rows = ''.join(f'<a href="{doc.url}">{numbered_title(doc)}</a>' for doc in chapters)
-        part_cards.append(f'<section class="module"><h3>{h(part)}</h3><div class="module-rows">{rows}</div></section>')
-    return layout("一步一步学大模型", f'''<main id="main" class="home"><div class="hero">
-<div class="hero-copy"><div class="cover-label">MicroCortex 学习手册</div><h1>一步一步<br><em>学大模型</em></h1>
-<p>从预测下一个词开始，读懂模型的结构、训练与生成，再用代码检验每一步。</p>
-<div class="hero-actions"><a class="primary" href="{docs[0].url}">从第一章开始</a><a class="quiet" href="guide.html">学习指南</a></div></div>{cover_diagram()}</div>
-<section id="curriculum" class="curriculum"><div class="section-heading"><h2>课程目录</h2><p>{len(parts)} 个单元 <span> / </span> {len(docs)} 章 <span> / </span> {lab_count} 个 Python 实验文件</p></div>
+    for index, (part, chapters) in enumerate(parts):
+        if not chapters:
+            continue
+        rows = "".join(f'<a href="{doc.url}">{numbered_title(doc)}</a>' for doc in chapters)
+        first, last = chapters[0].number, chapters[-1].number
+        span = first if first == last else f"{first}–{last}"
+        part_cards.append(f'''<section class="module tone-{index % 4}">
+<div class="module-head"><div><p class="chapter-range">第 {h(span)} 章</p><h3>{h(part)}</h3></div>
+<span class="module-mark" aria-hidden="true"><i></i><i></i><i></i></span></div><div class="module-rows">{rows}</div></section>''')
+    return layout("一步一步学大模型", f'''<main id="main" class="home"><section class="hero" aria-labelledby="book-title">
+<div class="hero-copy"><p class="cover-meta"><span>{len(docs)} 章</span><i aria-hidden="true"></i><span>{lab_count} 个 CPU 实验</span></p>
+<h1 id="book-title"><span>一步一步</span><span>学大模型</span></h1>
+<p class="cover-summary">从预测下一个词开始，跟着 MicroCortex 的代码，理解模型如何读取上下文、更新参数和生成文本。</p>
+<div class="hero-actions"><a class="primary" href="{docs[0].url}">从第一章开始</a><a class="quiet" href="guide.html">学习指南</a></div></div>
+{cover_diagram()}</section><section id="curriculum" class="curriculum" aria-labelledby="curriculum-title">
+<div class="section-heading"><h2 id="curriculum-title">课程目录</h2><p>{len(part_cards)} 个学习单元</p></div>
 <div class="modules">{''.join(part_cards)}</div></section></main>''', 'home-page')
 
 
@@ -325,10 +401,34 @@ def first_docstring(path):
     return doc.splitlines()[0] if doc else ""
 
 
+def lab_title(label, description=""):
+    titles = {
+        "01-tokens-and-loss.py": "从字节对合并到交叉熵",
+        "01b-gradients.py": "用三种方法检查梯度",
+        "02-causal-attention.py": "验证因果掩码与分组查询",
+        "03-rope-and-cache.py": "核对 RoPE 与增量缓存",
+        "04-tiny-decoder.py": "训练一个能复制前文的解码器",
+        "05-efficient-architectures.py": "检验分块注意力、MLA、MoE 和 MTP",
+        "06_pretraining.py": "训练与验证一个 Bigram 语言模型",
+        "07_adaptation.py": "检查 SFT 掩码、LoRA 与蒸馏",
+        "08_preferences.py": "比较 DPO、PPO 与 GRPO 的更新",
+        "09_training_systems.py": "核对重计算和多进程梯度",
+        "10_inference.py": "模拟解码采样、量化与缓存分页",
+        "11-vision.py": "把图像 patch 接入文本序列",
+        "11b-visual-qa.py": "训练一个能区分左右的图像问答器",
+        "12-agents.py": "重放检索与工具调用",
+        "13-evaluation.py": "用同一套题比较模型表现",
+        "14-capstone.py": "从零训练并重载 MicroCortex",
+        "15-model-reading.py": "测量共享权重与动态深度",
+    }
+    return titles.get(label, description.rstrip("。") or Path(label).stem)
+
+
 def lab_page(files, context, docs):
     directory = context["labs"]
     out = context["out"]
-    listing = []
+    groups = {doc.part: [] for doc in docs}
+    anchored = set()
     for file in files:
         label = file.relative_to(directory).as_posix()
         target = out / "labs" / label
@@ -339,13 +439,28 @@ def lab_page(files, context, docs):
             continue
         view = context["lab_urls"][label]
         desc = first_docstring(file)
+        title = lab_title(label, desc)
         related = [doc for doc in docs if label in doc.lab_paths or file.name in doc.body]
-        connections = ''.join(f'<a href="{doc.url}">{h(doc.title)}</a>' for doc in related)
+        connections = ''.join(f'<a href="{h(doc.url)}">第 {h(doc.number)} 章<span> · {h(doc.title)}</span></a>' for doc in related)
+        back = f'<div class="related">{connections}</div>' if connections else ""
         source = file.read_text(encoding="utf-8")
         preview = code_fragment(source, 'python')
-        back = f'<div class="related"><b>配套章节</b>{connections}</div>' if connections else ""
-        (out / view).write_text(layout(label, f'''<main id="main" class="resource"><p class="trail"><a href="labs.html">实验手册</a></p><h1 class="filename">{h(label)}</h1><p>{h(desc)}</p>{back}<a class="primary" href="{url}" download>下载源文件</a><div class="prose lab-code">{preview}</div></main>'''), encoding='utf-8')
-        listing.append(f'<article class="lab-card"><h2><a href="{view}">{h(label)}</a></h2><p>{h(desc)}</p>{back}<a class="download" href="{url}" download>下载 .py</a></article>')
+        command = code_fragment(f"python3 textbook/labs/{label}\n", "bash")
+        detail = f'''<main id="main" class="resource lab-detail">
+<header class="resource-head"><p class="trail"><a href="index.html">教材首页</a><span aria-hidden="true">/</span><a href="labs.html">实验手册</a></p>
+<h1>{h(title)}</h1><p class="resource-lead">{h(desc)}</p>{back}</header>
+<section class="lab-run"><h2>运行实验</h2><p>从仓库或整套实验包的根目录执行。<a href="guide.html">安装实验环境</a></p>
+<div class="prose">{command}</div></section>
+<section class="lab-source"><div class="source-heading"><h2>Python 源码</h2><a class="quiet" href="{url}" download>下载 .py</a></div>
+<p class="filename"><code>{h(label)}</code></p><div class="prose lab-code">{preview}</div></section></main>'''
+        (out / view).write_text(layout(title, detail, 'lab-detail-page'), encoding='utf-8')
+        anchors = ''.join(f'<span class="lab-anchor" id="chapter-{h(doc.number)}"></span>'
+                          for doc in related if doc.number not in anchored)
+        anchored.update(doc.number for doc in related)
+        part = related[0].part if related else '其他实验'
+        groups.setdefault(part, []).append(f'''<article class="lab-card">{anchors}{back}
+<h3><a href="{view}">{h(title)}</a></h3><p>{h(desc)}</p>
+<div class="lab-links"><a href="{view}">阅读源码</a><a class="download" href="{url}" download>下载 .py</a></div></article>''')
     if files:
         additions = []
         if (directory / "14-capstone.py").exists():
@@ -357,7 +472,18 @@ def lab_page(files, context, docs):
                 item = ZipInfo(relative, date_time=(2025,1,1,0,0,0))
                 bundle.writestr(item, file.read_bytes(), compress_type=ZIP_DEFLATED)
     download = '<a class="primary" href="labs.zip" download>下载全部实验</a>' if files else ''
-    return layout("实验手册", f'''<main class="resource" id="main"><p class="trail"><a href="index.html">教材首页</a><span>/</span>附录</p><h1>实验手册</h1><p>按章阅读代码，或下载全套实验。解压后从解压目录执行教材中的命令。环境安装见<a href="guide.html">学习指南</a>。</p>{download}<div class="lab-list">{''.join(listing)}</div></main>''')
+    contents, listing = [], []
+    for i, (part, cards) in enumerate(groups.items(), 1):
+        if cards:
+            contents.append(f'<a href="#lab-part-{i}">{h(part)}</a>')
+            listing.append(f'<section id="lab-part-{i}" class="lab-unit"><h2>{h(part)}</h2>'
+                           f'<div class="lab-list">{"".join(cards)}</div></section>')
+    return layout("实验手册", f'''<main class="resource lab-index" id="main">
+<header class="resource-head"><p class="trail"><a href="index.html">教材首页</a><span aria-hidden="true">/</span>附录</p>
+<h1>实验手册</h1><p class="resource-lead">按章节选一个实验，先预测结果，再用 Python 验证。下载整套实验后，可从解压目录执行各章的运行命令。</p>
+<div class="lab-actions">{download}<a class="quiet" href="guide.html">环境安装</a></div></header>
+<nav class="lab-jumps" aria-label="按单元浏览实验">{"".join(contents)}</nav>
+{"".join(listing)}</main>''', 'labs-page')
 
 
 def render_book(book, out, local_base, source_commit):
@@ -404,12 +530,20 @@ def render_book(book, out, local_base, source_commit):
     for file in labs:
         label = file.relative_to(lab_root).as_posix()
         if label in urls:
-            index.append({"book":"实验手册","section":label,"url":urls[label],"text":file.read_text(encoding="utf-8")})
+            index.append({"book":"实验手册","section":lab_title(label),"url":urls[label],"text":label + "\n" + file.read_text(encoding="utf-8")})
     (out/"labs.html").write_text(lab_page(labs, context, docs),encoding="utf-8")
     (out/"index.html").write_text(home_page(parts, len(urls)),encoding="utf-8")
     (out/"search-data.js").write_text("window.MICROCORTEX_INDEX="+json.dumps(index, ensure_ascii=False,separators=(',',':'))+";\n",encoding="utf-8")
-    for asset in ("reader.css","reader.js"):
+    assets = ("reader.css", "home.css", "reading.css", "reader.js", "favicon.png")
+    for asset in assets:
         shutil.copy2(WEB/asset, out/asset)
+    # A returning reader should get the styles, scripts and index built with this page.
+    versions = {name: sha256((out/name).read_bytes()).hexdigest()[:12] for name in (*assets, "search-data.js")}
+    for page in out.glob("*.html"):
+        head, body = page.read_text(encoding="utf-8").split("</head>", 1)
+        for name, version in versions.items():
+            head = head.replace(f'"{name}"', f'"{name}?v={version}"')
+        page.write_text(head + "</head>" + body, encoding="utf-8")
     return len(docs), len(extra), len(urls)
 
 
