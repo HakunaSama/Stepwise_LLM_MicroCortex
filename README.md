@@ -1,5 +1,7 @@
 # 一步一步学大模型 · MicroCortex
 
+**[在线阅读教材](https://hakunasama.github.io/Stepwise_LLM_MicroCortex/)** · [从第一章开始](https://hakunasama.github.io/Stepwise_LLM_MicroCortex/01-tokens-and-loss.html) · [下载离线版](textbook/web/microcortex-offline.zip?raw=true)
+
 这本书整理自我从零手写 MicroCortex 和 MicroCortex-V 时留下的学习笔记。在 **15 章、17 个 CPU 实验**里，你会跟着一段文字走完分词、训练和生成，弄清模型怎样利用前文预测下一个词。读到多模态部分，你还可以训练一个颜色问答器，交换两张图，检查它的答案会不会跟着变。
 
 ## 仓库导航
