@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>原始笔记与教材对照 · MicroCortex</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="reading"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
+<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+</div></header><div class="reader-grid">
+<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></aside>
+<main id="main" class="article-main"><details class="book-menu"><summary>全书目录</summary><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></details><div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>附录</p><h1>原始笔记与教材对照</h1></div><details class="page-menu"><summary>本页目录</summary><div><a href="#追溯旧版目录">追溯旧版目录</a></div></details>
+<article class="prose"><p>这份索引覆盖整理前全部 39 个顶层资料目录。第一列保留历史名称，第二列链接到仓库中的现址；各行按教材阅读顺序排列。37 组手稿、图示与 notebook 归入主题笔记，两个完整模型归入工程目录。需要对照原始文件树时，可打开当时的提交。<a href="../../../notes" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes">主题笔记</a> · <a href="../../../projects" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects">完整工程</a> · <a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/b548515f31ba76d5762a03a484e93b9eaeea25ad">原始提交 b548515f31ba</a></p>
+<table>
+<thead>
+<tr>
+<th>原目录名</th>
+<th>目前位置</th>
+<th>教材入口</th>
+<th>建议打开后先找什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数学基础</td>
+<td><a href="../../../notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics">notes/数学与基础/mathematics/</a></td>
+<td><a href="01-tokens-and-loss.html">01 从一段文字到一次参数更新</a></td>
+<td>用线性代数查投影与矩阵乘法，用微积分查链式法则，用概率笔记查条件概率。</td>
+</tr>
+<tr>
+<td>基础中的基础！！！新手勿看</td>
+<td><a href="../../../notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/pytorch" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/pytorch">notes/数学与基础/pytorch/</a></td>
+<td><a href="01-tokens-and-loss.html">01 从一段文字到一次参数更新</a></td>
+<td>Tensor、Normalization、Dataset/DataLoader 和计算图四份基础笔记，适合配着梯度检查读。</td>
+</tr>
+<tr>
+<td>register_parameter和register_buffer的区别</td>
+<td><a href="../../../notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/parameters-and-buffers" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/parameters-and-buffers">notes/数学与基础/parameters-and-buffers/</a></td>
+<td><a href="01-tokens-and-loss.html">01 从一段文字到一次参数更新</a></td>
+<td>比较训练权重与跟随设备移动的缓存，读完对照 RoPE 频率表。</td>
+</tr>
+<tr>
+<td>1.手写SelfAttention</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/self-attention" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/self-attention">notes/模型架构/self-attention/</a></td>
+<td><a href="02-causal-attention.html">02 让一个词读取前文</a></td>
+<td>有图文、notebook 和 Python 草稿，读缩放、softmax 和加权求和。</td>
+</tr>
+<tr>
+<td>2.手写MultiHeadAttention</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-attention" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-attention">notes/模型架构/multi-head-attention/</a></td>
+<td><a href="02-causal-attention.html">02 让一个词读取前文</a></td>
+<td>notebook 里追踪拆头、转置、拼接的形状。</td>
+</tr>
+<tr>
+<td>3.手写GroupQueryAttention</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/grouped-query-attention" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/grouped-query-attention">notes/模型架构/grouped-query-attention/</a></td>
+<td><a href="02-causal-attention.html">02 让一个词读取前文</a></td>
+<td>Python 脚本展示了多个 Q 头共享 KV 头的张量排列。</td>
+</tr>
+<tr>
+<td>7.手写旋转位置编码</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/rotary-position-embedding" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/rotary-position-embedding">notes/模型架构/rotary-position-embedding/</a></td>
+<td><a href="03-rope-and-cache.html">03 给注意力加上距离，再缓存历史</a></td>
+<td>笔记与 notebook 可对照二维旋转、频率和相对位置。</td>
+</tr>
+<tr>
+<td>4.手写TransformerDecoder</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/transformer-decoder" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/transformer-decoder">notes/模型架构/transformer-decoder/</a></td>
+<td><a href="04-tiny-decoder.html">04 训练一个能从前文找回答案的解码器</a></td>
+<td>从单个注意力模块过渡到残差与前馈层。</td>
+</tr>
+<tr>
+<td>5.手写基础版LLM</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/basic-llm" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/basic-llm">notes/模型架构/basic-llm/</a></td>
+<td><a href="04-tiny-decoder.html">04 训练一个能从前文找回答案的解码器</a></td>
+<td>基础版 LLM 与 MoE 的 notebook，可作为整模型组装练习。</td>
+</tr>
+<tr>
+<td>6.手写MOE</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-experts">notes/模型架构/mixture-of-experts/</a></td>
+<td><a href="05-efficient-architectures.html">05 拆开四种优化：缓存、显存读写、专家和预测目标</a></td>
+<td>先读路由权重，再比较每个 token 活跃专家数与总专家数。</td>
+</tr>
+<tr>
+<td>8.手写MLA</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-latent-attention" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-latent-attention">notes/模型架构/multi-head-latent-attention/</a></td>
+<td><a href="05-efficient-architectures.html">05 拆开四种优化：缓存、显存读写、专家和预测目标</a></td>
+<td>两版 notebook、两份说明与测试草稿，对照低秩缓存和矩阵吸收。</td>
+</tr>
+<tr>
+<td>Flash Attention</td>
+<td><a href="../../../notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/flash-attention" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/flash-attention">notes/推理与系统/flash-attention/</a></td>
+<td><a href="05-efficient-architectures.html">05 拆开四种优化：缓存、显存读写、专家和预测目标</a></td>
+<td>原理笔记以分块与中间量为主，第 05 章新增 CPU 数值对照。</td>
+</tr>
+<tr>
+<td>手写MTP</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-token-prediction" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-token-prediction">notes/模型架构/multi-token-prediction/</a></td>
+<td><a href="05-efficient-architectures.html">05 拆开四种优化：缓存、显存读写、专家和预测目标</a></td>
+<td>笔记讨论多 token 预测，第 05 章实验可检查不同预测步长对应的标签。</td>
+</tr>
+<tr>
+<td>9.手写进阶版LLM</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/advanced-llm" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/advanced-llm">notes/模型架构/advanced-llm/</a></td>
+<td><a href="06-pretraining.html">06 预训练：把一批文本变成一次可信的更新</a></td>
+<td>train_llm_from_scratch 包含 tokenizer、预训练、SFT、DPO 的早期实现。</td>
+</tr>
+<tr>
+<td>Adam和AdamW优化器</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/adam-and-adamw" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/adam-and-adamw">notes/训练与对齐/adam-and-adamw/</a></td>
+<td><a href="06-pretraining.html">06 预训练：把一批文本变成一次可信的更新</a></td>
+<td>阅读权重衰减放在梯度内外的区别，手算一次参数更新。</td>
+</tr>
+<tr>
+<td>11.手写MicroCortex的SFT</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/sft" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/sft">notes/训练与对齐/sft/</a></td>
+<td><a href="07-adaptation.html">07 让模型学会回答：SFT、LoRA 与蒸馏</a></td>
+<td>查看对话模板、回答位置掩码与训练器。</td>
+</tr>
+<tr>
+<td>12.手写MicroCortex的LoRA</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/lora" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/lora">notes/训练与对齐/lora/</a></td>
+<td><a href="07-adaptation.html">07 让模型学会回答：SFT、LoRA 与蒸馏</a></td>
+<td>模型层与训练器成对阅读，检查层选择条件。</td>
+</tr>
+<tr>
+<td>13.手写MicroCortex的DPO</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/dpo" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/dpo">notes/训练与对齐/dpo/</a></td>
+<td><a href="08-preferences.html">08 从偏好到梯度：DPO、PPO 与 GRPO</a></td>
+<td>偏好对数据集与 DPO notebook，可与整套工程中的 trainer 对照。</td>
+</tr>
+<tr>
+<td>14.手写PPO</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo">notes/训练与对齐/ppo/</a></td>
+<td><a href="08-preferences.html">08 从偏好到梯度：DPO、PPO 与 GRPO</a></td>
+<td>有奖励模型、PPO 脚本、小样本偏好/查询数据和强化学习梳理。</td>
+</tr>
+<tr>
+<td>手写GRPO</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/grpo" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/grpo">notes/训练与对齐/grpo/</a></td>
+<td><a href="08-preferences.html">08 从偏好到梯度：DPO、PPO 与 GRPO</a></td>
+<td>从同一问题的多条回答理解组内优势，新实验可直接检查梯度方向。</td>
+</tr>
+<tr>
+<td>手写分布式训练</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training">notes/训练与对齐/distributed-training/</a></td>
+<td><a href="09-training-systems.html">09 显存与并行：一次更新究竟占用了什么</a></td>
+<td>阅读数据并行和分片策略，用真实双进程 CPU 实验核对归约结果。</td>
+</tr>
+<tr>
+<td>梯度检查点</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/gradient-checkpointing" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/gradient-checkpointing">notes/训练与对齐/gradient-checkpointing/</a></td>
+<td><a href="09-training-systems.html">09 显存与并行：一次更新究竟占用了什么</a></td>
+<td>原理笔记对应重计算实验，留意哪些激活保留、哪些反向重算。</td>
+</tr>
+<tr>
+<td>模型训练显存计算</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/training-memory" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/training-memory">notes/训练与对齐/training-memory/</a></td>
+<td><a href="09-training-systems.html">09 显存与并行：一次更新究竟占用了什么</a></td>
+<td>按权重、梯度、优化器状态和激活分账，记录精度与分片假设。</td>
+</tr>
+<tr>
+<td>混合精度训练</td>
+<td><a href="../../../notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/mixed-precision" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/mixed-precision">notes/训练与对齐/mixed-precision/</a></td>
+<td><a href="09-training-systems.html">09 显存与并行：一次更新究竟占用了什么</a></td>
+<td>对照低精度范围、累积精度、损失缩放与溢出。</td>
+</tr>
+<tr>
+<td>模型量化</td>
+<td><a href="../../../notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/quantization" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/quantization">notes/推理与系统/quantization/</a></td>
+<td><a href="10-inference.html">10 从一个输出词到一批请求：解码、量化与推理服务</a></td>
+<td>查看比例因子和量化粒度，再用分组权重实验量出重构误差。</td>
+</tr>
+<tr>
+<td>vLLM内部原理</td>
+<td><a href="../../../notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/vllm" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%8E%A8%E7%90%86%E4%B8%8E%E7%B3%BB%E7%BB%9F/vllm">notes/推理与系统/vllm/</a></td>
+<td><a href="10-inference.html">10 从一个输出词到一批请求：解码、量化与推理服务</a></td>
+<td>用页表、块分配与连续批处理解释服务，实验提供 CPU 页表模型。</td>
+</tr>
+<tr>
+<td>15.多模态大模型前置知识</td>
+<td><a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models">notes/多模态与智能体/vision-language-models/</a></td>
+<td><a href="11-vision.html">11 一张图如何进入 MicroCortex-V</a></td>
+<td>ViT、CLIP、MoCo、ALBEF、BLIP、Flamingo、BLIP-2、LLaVA、Llama 3.2 Vision 共九组图文。</td>
+</tr>
+<tr>
+<td>16.手写终极版VLM-MicroCortex-V</td>
+<td><a href="../../../projects/MicroCortex-V" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex-V">projects/MicroCortex-V/</a></td>
+<td><a href="11-vision.html">11 一张图如何进入 MicroCortex-V</a></td>
+<td>从图像占位符读到视觉投影，再到图文预训练与 SFT 训练器。</td>
+</tr>
+<tr>
+<td>18.基于多模态大模型MicroCortex-V的六轴机械臂具身智能</td>
+<td><a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/embodied-intelligence" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/embodied-intelligence">notes/多模态与智能体/embodied-intelligence/</a></td>
+<td><a href="11-vision.html">11 一张图如何进入 MicroCortex-V</a></td>
+<td>原 README 记录硬件前提及待完成状态，可从静态图像的方位理解练起。</td>
+</tr>
+<tr>
+<td>function_call</td>
+<td><a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/function-calling" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/function-calling">notes/多模态与智能体/function-calling/</a></td>
+<td><a href="12-agents.html">12 让模型查资料、调工具，并带着证据回答</a></td>
+<td>有训练/推理 notebook，追踪工具消息格式与宿主执行。</td>
+</tr>
+<tr>
+<td>20.MCP前置知识</td>
+<td><a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/mcp" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/mcp">notes/多模态与智能体/mcp/</a></td>
+<td><a href="12-agents.html">12 让模型查资料、调工具，并带着证据回答</a></td>
+<td>MCP、ReAct、Function Calling、RAG 和 A2A 示例可按需要分开阅读。</td>
+</tr>
+<tr>
+<td>手写基于LangChain和LangGraph的Agent</td>
+<td><a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/langgraph-agent" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/langgraph-agent">notes/多模态与智能体/langgraph-agent/</a></td>
+<td><a href="12-agents.html">12 让模型查资料、调工具，并带着证据回答</a></td>
+<td>从 agent_part1.ipynb 进入，查看消息、状态和工具调用。</td>
+</tr>
+<tr>
+<td>17.大模型评价指标</td>
+<td><a href="../../../notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/evaluation" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/evaluation">notes/评估与论文/evaluation/</a></td>
+<td><a href="13-evaluation.html">13 模型学好了多少：损失、任务表现与误差分析</a></td>
+<td>原笔记包含 PPL、人工评测与基准集合，本书补入方向校正和配对实验。</td>
+</tr>
+<tr>
+<td>10.手写终极版LLM-MicroCortex</td>
+<td><a href="../../../projects/MicroCortex" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex">projects/MicroCortex/</a></td>
+<td><a href="14-capstone.html">14 毕业实验：训练自己的 MicroCortex，检查它学到了什么</a></td>
+<td>整套文本模型、词表、数据处理、预训练、SFT、LoRA、DPO、蒸馏与部署源码。毕业实验直接导入其中的模型类。</td>
+</tr>
+<tr>
+<td>GPT系列</td>
+<td><a href="../../../notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gpt">notes/评估与论文/gpt/</a></td>
+<td><a href="15-model-reading.html">15 读懂技术报告：用一个可检验的问题读一篇论文</a></td>
+<td>按上下文学习与评测协议阅读历史系列整理。</td>
+</tr>
+<tr>
+<td>Llama系列</td>
+<td><a href="../../../notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/llama">notes/评估与论文/llama/</a></td>
+<td><a href="15-model-reading.html">15 读懂技术报告：用一个可检验的问题读一篇论文</a></td>
+<td>按基座、后训练和具体模型版本查原报告。</td>
+</tr>
+<tr>
+<td>Gemini2.5技术报告</td>
+<td><a href="../../../notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gemini-2.5" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/gemini-2.5">notes/评估与论文/gemini-2.5/</a></td>
+<td><a href="15-model-reading.html">15 读懂技术报告：用一个可检验的问题读一篇论文</a></td>
+<td>阅读历史技术报告，记录模型版本、输入形式与推理预算。</td>
+</tr>
+<tr>
+<td>MoR架构</td>
+<td><a href="../../../notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-recursions" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/mixture-of-recursions">notes/模型架构/mixture-of-recursions/</a></td>
+<td><a href="15-model-reading.html">15 读懂技术报告：用一个可检验的问题读一篇论文</a></td>
+<td>用共享权重、执行深度和活跃 token 数三项分开解释效率。</td>
+</tr>
+<tr>
+<td>大概念模型LCM</td>
+<td><a href="../../../notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/large-concept-models" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AF%84%E4%BC%B0%E4%B8%8E%E8%AE%BA%E6%96%87/large-concept-models">notes/评估与论文/large-concept-models/</a></td>
+<td><a href="15-model-reading.html">15 读懂技术报告：用一个可检验的问题读一篇论文</a></td>
+<td>原笔记保留了作者对句级概念的思考，可用编码重构实验检验其局限。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="追溯旧版目录">追溯旧版目录</h2>
+<p>早期 README 里有两个入口的拼写与当时的目录名不同，分别对应文本模型和 LangGraph Agent。如今可直接进入各自的目录查找模型定义、训练器或 notebook。<a href="../../../projects/MicroCortex" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex">文本模型工程</a> · <a href="../../../notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/langgraph-agent" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/langgraph-agent">LangGraph Agent 手稿</a></p>
+</article></main><aside class="toc"><strong>本页目录</strong><a href="#追溯旧版目录">追溯旧版目录</a></aside></div>
+<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>

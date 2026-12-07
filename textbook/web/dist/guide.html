@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>怎样使用这本书 · MicroCortex</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
+<body class="reading"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
+<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+</div></header><div class="reader-grid">
+<aside class="side"><a class="side-home" href="index.html#curriculum">课程目录</a><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></aside>
+<main id="main" class="article-main"><details class="book-menu"><summary>全书目录</summary><div class="chapter-nav"><section><h3>从文本到 Transformer</h3><a href="01-tokens-and-loss.html"><span class="unit-no">01</span><span>从一段文字到一次参数更新</span></a><a href="02-causal-attention.html"><span class="unit-no">02</span><span>让一个词读取前文</span></a><a href="03-rope-and-cache.html"><span class="unit-no">03</span><span>给注意力加上距离，再缓存历史</span></a><a href="04-tiny-decoder.html"><span class="unit-no">04</span><span>训练一个能从前文找回答案的解码器</span></a><a href="05-efficient-architectures.html"><span class="unit-no">05</span><span>拆开四种优化：缓存、显存读写、专家和预测目标</span></a></section><section><h3>训练、对齐与推理</h3><a href="06-pretraining.html"><span class="unit-no">06</span><span>预训练：把一批文本变成一次可信的更新</span></a><a href="07-adaptation.html"><span class="unit-no">07</span><span>让模型学会回答：SFT、LoRA 与蒸馏</span></a><a href="08-preferences.html"><span class="unit-no">08</span><span>从偏好到梯度：DPO、PPO 与 GRPO</span></a><a href="09-training-systems.html"><span class="unit-no">09</span><span>显存与并行：一次更新究竟占用了什么</span></a><a href="10-inference.html"><span class="unit-no">10</span><span>从一个输出词到一批请求：解码、量化与推理服务</span></a></section><section><h3>多模态、应用与评估</h3><a href="11-vision.html"><span class="unit-no">11</span><span>一张图如何进入 MicroCortex-V</span></a><a href="12-agents.html"><span class="unit-no">12</span><span>让模型查资料、调工具，并带着证据回答</span></a><a href="13-evaluation.html"><span class="unit-no">13</span><span>模型学好了多少：损失、任务表现与误差分析</span></a></section><section><h3>综合实践与研究阅读</h3><a href="14-capstone.html"><span class="unit-no">14</span><span>毕业实验：训练自己的 MicroCortex，检查它学到了什么</span></a><a href="15-model-reading.html"><span class="unit-no">15</span><span>读懂技术报告：用一个可检验的问题读一篇论文</span></a></section><section><h3>附录</h3><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></section></div></details><div class="article-head"><p class="trail"><a href="index.html">教材首页</a><span>/</span>附录</p><h1>怎样使用这本书</h1></div><details class="page-menu"><summary>本页目录</summary><div><a href="#三条阅读路线">三条阅读路线</a><a href="#开始第一个实验">开始第一个实验</a><a href="#第一次遇到这些符号时">第一次遇到这些符号时</a><a href="#怎样判断自己学到了">怎样判断自己学到了</a></div></details>
+<article class="prose"><p>如果第一次学大模型，先给自己定一个具体目标：输入半句话，能说清楚模型最后一层的哪一行在预测下一个 token，并亲手检查答案。做完前四章，这个目标就能用代码验收。已经训练过模型的读者，可以按想解决的问题选入口。</p>
+<h2 id="三条阅读路线">三条阅读路线</h2>
+<table>
+<thead>
+<tr>
+<th>我想解决的问题</th>
+<th>建议顺序</th>
+<th>可以带走的成果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>从 Python 基础走到第一个语言模型</td>
+<td><a href="01-tokens-and-loss.html">分词和梯度</a> → <a href="02-causal-attention.html">注意力</a> → <a href="03-rope-and-cache.html">位置和缓存</a> → <a href="04-tiny-decoder.html">单层解码器</a> → <a href="06-pretraining.html">数据与优化</a></td>
+<td>检查张量形状，训练一个小模型，在留出组合上逐 token 生成</td>
+</tr>
+<tr>
+<td>调试训练或部署中的模型</td>
+<td><a href="05-efficient-architectures.html">核心架构</a> → <a href="06-pretraining.html">预训练</a> → <a href="07-adaptation.html">微调</a> → <a href="08-preferences.html">偏好训练</a> → <a href="09-training-systems.html">训练系统</a> → <a href="10-inference.html">推理系统</a></td>
+<td>一组能定位标签错位、冻结错误、梯度归约和缓存问题的对照实验</td>
+</tr>
+<tr>
+<td>做有证据的应用或研究</td>
+<td><a href="11-vision.html">视觉语言模型</a> → <a href="12-agents.html">检索和工具</a> → <a href="13-evaluation.html">评估</a> → <a href="14-capstone.html">综合实验</a> → <a href="15-model-reading.html">技术报告</a></td>
+<td>一份带基线、失败样例和可复现设置的实验报告</td>
+</tr>
+</tbody>
+</table>
+<p>每章建议分两遍。第一遍只拿纸笔，按例子预测一个数、一行张量或一段生成结果。第二遍运行脚本，一次只改一个因素。如果结果出乎意料，保存输入、掩码、目标和输出再读原实现。每章末尾有练习与参考解法，可先遮住答案复述一遍。</p>
+<h2 id="开始第一个实验">开始第一个实验</h2>
+<p>在完整仓库的根目录打开终端，或从网页「实验」下载整套实验并解压，在解压目录打开终端。以下路径从这个目录算起。第 01 章的分词、第 10 章的推理系统、第 12 章的工具和第 13 章的评估，只用 Python 标准库。</p>
+<pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/01-tokens-and-loss.py
+</code></pre>
+<p>完整实验的验证环境为 Python 3.11、PyTorch 2.10.0、Transformers 5.3.0。若尚未安装依赖，可在虚拟环境中安装一次。模型和样例数据由实验在本地生成，运行不需要 API key 或下载预训练权重。第 14 章读取文本工程的模型定义。整套实验包也把这份源码放在同一地址，用相同的命令即可运行。<a href="../../../projects/MicroCortex/model/model_microcortex.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex/model/model_microcortex.py">MicroCortex 模型定义</a></p>
+<pre><code class="syntax" data-language="bash">python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>textbook/requirements.txt
+python<span class="w"> </span>textbook/labs/04-tiny-decoder.py
+python<span class="w"> </span>textbook/labs/14-capstone.py
+</code></pre>
+<p>Windows PowerShell 可用 <code>py -3.11 -m venv .venv</code> 建环境，然后用 <code>.\.venv\Scripts\python.exe</code> 替代以上命令里的 python。只想读书时，可直接用浏览器打开网页包里的 index.html。<a href="resources/requirements.txt">实验依赖版本</a></p>
+<h2 id="第一次遇到这些符号时">第一次遇到这些符号时</h2>
+<table>
+<thead>
+<tr>
+<th>符号或术语</th>
+<th>在代码中找什么</th>
+<th>自己检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B、T、D、V</td>
+<td>batch 大小、序列长度、隐藏宽度、词表大小</td>
+<td>输入 ID 为 [B,T]，输出 logits 为 [B,T,V]</td>
+</tr>
+<tr>
+<td>token、embedding</td>
+<td>整数索引与查表后的浮点向量</td>
+<td>改一个输入 ID，查出的向量是否随之改变</td>
+</tr>
+<tr>
+<td>logits、softmax、NLL</td>
+<td>未归一化分数、归一化概率、目标 token 的负对数概率</td>
+<td>同一行的概率和为 1，给正确 token 更高概率时 NLL 下降</td>
+</tr>
+<tr>
+<td>mask</td>
+<td>可见性或监督位置</td>
+<td>因果、填充、回答三种掩码的形状、极性和作用位置要分别确认</td>
+</tr>
+<tr>
+<td>Q、K、V</td>
+<td>当前查询、可匹配的键、按权重读取的值</td>
+<td>QK 转置积产生位置之间的分数，注意力概率再乘 V</td>
+</tr>
+<tr>
+<td>梯度、参数、优化器状态</td>
+<td>grad、model.parameters、优化器的动量等状态</td>
+<td>冻结参数是否真的未更新，梯度累积的分母是否正确</td>
+</tr>
+<tr>
+<td>prefill、decode、KV cache</td>
+<td>整段提示词前向、逐 token 生成、跨步复用的状态</td>
+<td>开关缓存后同一步 logits 的数值是否一致</td>
+</tr>
+<tr>
+<td>SFT、LoRA、DPO</td>
+<td>对回答做监督、低秩参数更新、偏好对损失</td>
+<td>分开写清训练数据、可训练参数、目标函数</td>
+</tr>
+</tbody>
+</table>
+<h2 id="怎样判断自己学到了">怎样判断自己学到了</h2>
+<p>基础阶段，试着不用看答案画出一个 batch 的右移标签、因果掩码和第一行注意力。训练阶段，能指出 LoRA 的哪些参数有梯度、DPO 如何比较两个回答、DDP 为什么会在每卡有效 token 数不等时出现分母问题。综合阶段，任选一个章节的改动，先写可被证伪的预测，再用一个成功样例和一个失败样例解释结果。</p>
+<p>原工程依赖、训练语料和资源要求与教材的 CPU 小实验各自独立。本书的直接运行记录覆盖新实验与原文本模型的小配置；GPU 集群吞吐、完整语料预训练、多模态权重训练与机械臂真机效果需要各自的实验环境。查图示、长推导和原 notebook 可按主题进入笔记目录。复现完整模型可进入工程目录。记得原目录名时，资料索引会把它对应到现址和教材章节。<a href="../../../notes" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes">主题笔记</a> · <a href="../../../projects" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects">完整工程</a> · <a href="sources.html">原始笔记与教材对照</a></p>
+</article></main><aside class="toc"><strong>本页目录</strong><a href="#三条阅读路线">三条阅读路线</a><a href="#开始第一个实验">开始第一个实验</a><a href="#第一次遇到这些符号时">第一次遇到这些符号时</a><a href="#怎样判断自己学到了">怎样判断自己学到了</a></aside></div>
+<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>
