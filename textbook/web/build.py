@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tempfile
 from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -26,7 +27,8 @@ from pygments.util import ClassNotFound
 
 WEB = Path(__file__).resolve().parent
 REPOSITORY = "https://github.com/HakunaSama/Stepwise_LLM_MicroCortex"
-CAPSTONE_MODEL = Path("10.手写终极版LLM-MicroCortex/MicroCortex/model/model_microcortex.py")
+DEFAULT_SOURCE_COMMIT = "537544137e5d02123a449c6b12ec383bbea13244"
+CAPSTONE_MODEL = Path("projects/MicroCortex/model/model_microcortex.py")
 APPENDICES = {"GUIDE.md": "guide.html", "SOURCES.md": "sources.html"}
 COMPASS = '<span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
 
@@ -91,6 +93,28 @@ def numbered_title(doc):
     return f'<span class="unit-no">{h(doc.number)}</span><span>{h(doc.title)}</span>'
 
 
+def source_tree(repository, commit):
+    """Read tree metadata only, so validation never needs model-weight blobs."""
+    if not (repository / ".git").exists() or not shutil.which("git"):
+        return None
+    result = subprocess.run(
+        ["git", "ls-tree", "-r", "-t", "-z", "--full-tree", commit],
+        cwd=repository, capture_output=True,
+    )
+    if result.returncode:
+        if commit != DEFAULT_SOURCE_COMMIT:
+            raise ValueError(f"Git could not read source commit {commit}. Fetch that commit before rebuilding.")
+        # Source ZIPs and shallow clones can rebuild the edition from its known pin.
+        print(f"Source snapshot {commit} is unavailable locally; checking working-tree paths only.")
+        return None
+    entries = {".": "tree"}
+    for record in result.stdout.split(b"\0"):
+        if record:
+            header, name = record.split(b"\t", 1)
+            entries[os.fsdecode(name)] = header.split()[1].decode("ascii")
+    return entries
+
+
 def href_for(doc, token, attr, context):
     link = token.attrGet(attr)
     if not link or link.startswith(("#", "//")):
@@ -125,8 +149,6 @@ def href_for(doc, token, attr, context):
         if not path.exists():
             raise ValueError(f"{doc.path.name}: missing local file {link}")
         in_repo = path.relative_to(context["repo"]).as_posix()
-        remote_type = "tree" if path.is_dir() else "blob"
-        remote = f"{REPOSITORY}/{remote_type}/master/{quote(in_repo)}"
         if attr == "src":
             # Embed illustrations used inside the book itself, including local previews.
             if not path.is_file():
@@ -136,6 +158,12 @@ def href_for(doc, token, attr, context):
             shutil.copy2(path, target)
             url = "images/" + quote(in_repo)
         else:
+            remote_type = "tree" if path.is_dir() else "blob"
+            commit = context["source_commit"]
+            tree = context["source_tree"]
+            if tree is not None and tree.get(in_repo) != remote_type:
+                raise ValueError(f"{doc.path.name}: {in_repo} is not a {remote_type} at source commit {commit}")
+            remote = f"{REPOSITORY}/{remote_type}/{commit}/{quote(in_repo)}"
             suffix = ('?' + parts.query if parts.query else '') + ('#' + parts.fragment if parts.fragment else '')
             token.attrSet("data-remote", remote + suffix)
             url = quote(Path(os.path.relpath(path, context["local_base"])).as_posix())
@@ -332,7 +360,7 @@ def lab_page(files, context, docs):
     return layout("实验手册", f'''<main class="resource" id="main"><p class="trail"><a href="index.html">教材首页</a><span>/</span>附录</p><h1>实验手册</h1><p>按章阅读代码，或下载全套实验。解压后从解压目录执行教材中的命令。环境安装见<a href="guide.html">学习指南</a>。</p>{download}<div class="lab-list">{''.join(listing)}</div></main>''')
 
 
-def render_book(book, out, local_base):
+def render_book(book, out, local_base, source_commit):
     files = sorted((book / "chapters").glob("[0-9][0-9]-*.md"))
     if not files:
         raise SystemExit(f"No chapter files found in {book / 'chapters'}")
@@ -361,6 +389,8 @@ def render_book(book, out, local_base):
     if len(set(urls.values())) != len(urls):
         raise ValueError("Experiment paths resolve to the same HTML page.")
     context = {"out":out, "local_base":local_base, "book":book, "repo":book.parent, "pages":{doc.path:doc for doc in docs+extra}, "labs":lab_root, "lab_urls":urls, "engine":markdown_engine()}
+    context["source_commit"] = source_commit
+    context["source_tree"] = source_tree(book.parent, source_commit)
     index = []
     for doc in docs + extra:
         parse_document(doc, context)
@@ -391,14 +421,17 @@ def standalone_html(content):
     return re.sub(r'<a\b[^>]*\bdata-remote="([^"]+)"[^>]*>', use_archive_target, content)
 
 
-def build(book, out, archive):
+def build(book, out, archive, source_commit=DEFAULT_SOURCE_COMMIT):
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", source_commit):
+        raise ValueError("Use a full 40-character Git commit SHA for --source-commit.")
+    source_commit = source_commit.lower()
     out.parent.mkdir(parents=True, exist_ok=True)
     archive.parent.mkdir(parents=True, exist_ok=True)
     if archive.is_relative_to(out):
         raise ValueError("Store the downloadable ZIP outside the static site.")
     with tempfile.TemporaryDirectory(prefix=".reader-build-", dir=out.parent) as tmp:
         stage = Path(tmp) / "site"
-        chapters, appendices, experiments = render_book(book, stage, out)
+        chapters, appendices, experiments = render_book(book, stage, out, source_commit)
         assets = sorted(p.relative_to(stage) for p in stage.rglob("*") if p.is_file())
         staged_zip = Path(tmp) / "offline.zip"
         with ZipFile(staged_zip, "w", compression=ZIP_DEFLATED) as bundle:
@@ -418,6 +451,7 @@ def build(book, out, archive):
                 path.unlink()
         shutil.copyfile(staged_zip, archive)
     print(f"Built {chapters} chapters, {appendices} appendices and {experiments} Python files in {out}")
+    print(f"Original source links: {REPOSITORY}/tree/{source_commit}")
     print(f"Offline reader: {archive}")
 
 
@@ -426,7 +460,8 @@ if __name__ == "__main__":
     args.add_argument("--book", type=Path, default=WEB.parent)
     args.add_argument("--out", type=Path, default=WEB/"dist")
     args.add_argument("--archive", type=Path, help="ZIP output (defaults to a sibling of the site directory).")
+    args.add_argument("--source-commit", default=DEFAULT_SOURCE_COMMIT, help="Full Git commit SHA containing the cited original materials.")
     options = args.parse_args()
     out = options.out.resolve()
     archive = options.archive.resolve() if options.archive else out.parent / "microcortex-offline.zip"
-    build(options.book.resolve(), out, archive)
+    build(options.book.resolve(), out, archive, options.source_commit)

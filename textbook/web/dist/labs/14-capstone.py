@@ -9,7 +9,7 @@ import torch
 from torch.nn import functional as F
 
 
-MODEL_FILE = Path("10.手写终极版LLM-MicroCortex/MicroCortex/model/model_microcortex.py")
+MODEL_FILE = Path("projects/MicroCortex/model/model_microcortex.py")
 
 
 def load_source(override):

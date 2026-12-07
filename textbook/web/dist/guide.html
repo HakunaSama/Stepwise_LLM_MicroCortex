@@ -42,7 +42,7 @@
 <p>在完整仓库的根目录打开终端，或从网页「实验」下载整套实验并解压，在解压目录打开终端。以下路径从这个目录算起。第 01 章的分词、第 10 章的推理系统、第 12 章的工具和第 13 章的评估，只用 Python 标准库。</p>
 <pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/01-tokens-and-loss.py
 </code></pre>
-<p>完整实验的验证环境为 Python 3.11、PyTorch 2.10.0、Transformers 5.3.0。若尚未安装依赖，可在虚拟环境中安装一次。模型和样例数据由实验在本地生成，运行不需要 API key 或下载预训练权重。第 14 章另外读取仓库自带的模型定义，整套实验包已按原路径放入这一份源码。</p>
+<p>完整实验的验证环境为 Python 3.11、PyTorch 2.10.0、Transformers 5.3.0。若尚未安装依赖，可在虚拟环境中安装一次。模型和样例数据由实验在本地生成，运行不需要 API key 或下载预训练权重。第 14 章读取文本工程的模型定义。整套实验包也把这份源码放在同一地址，用相同的命令即可运行。<a href="../../../projects/MicroCortex/model/model_microcortex.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex/model/model_microcortex.py">MicroCortex 模型定义</a></p>
 <pre><code class="syntax" data-language="bash">python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 <span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>textbook/requirements.txt
@@ -104,7 +104,7 @@ python<span class="w"> </span>textbook/labs/14-capstone.py
 </table>
 <h2 id="怎样判断自己学到了">怎样判断自己学到了</h2>
 <p>基础阶段，试着不用看答案画出一个 batch 的右移标签、因果掩码和第一行注意力。训练阶段，能指出 LoRA 的哪些参数有梯度、DPO 如何比较两个回答、DDP 为什么会在每卡有效 token 数不等时出现分母问题。综合阶段，任选一个章节的改动，先写可被证伪的预测，再用一个成功样例和一个失败样例解释结果。</p>
-<p>原工程依赖、训练语料和资源要求与教材的 CPU 小实验各自独立。本书的直接运行记录覆盖新实验与原文本模型的小配置；GPU 集群吞吐、完整语料预训练、多模态权重训练与机械臂真机效果需要各自的实验环境。要追溯图示、长推导和原 notebook，可从全量索引进入。<a href="sources.html">原始笔记与教材对照</a></p>
+<p>原工程依赖、训练语料和资源要求与教材的 CPU 小实验各自独立。本书的直接运行记录覆盖新实验与原文本模型的小配置；GPU 集群吞吐、完整语料预训练、多模态权重训练与机械臂真机效果需要各自的实验环境。查图示、长推导和原 notebook 可按主题进入笔记目录。复现完整模型可进入工程目录。记得原目录名时，资料索引会把它对应到现址和教材章节。<a href="../../../notes" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/notes">主题笔记</a> · <a href="../../../projects" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/tree/537544137e5d02123a449c6b12ec383bbea13244/projects">完整工程</a> · <a href="sources.html">原始笔记与教材对照</a></p>
 </article></main><aside class="toc"><strong>本页目录</strong><a href="#三条阅读路线">三条阅读路线</a><a href="#开始第一个实验">开始第一个实验</a><a href="#第一次遇到这些符号时">第一次遇到这些符号时</a><a href="#怎样判断自己学到了">怎样判断自己学到了</a></aside></div>
 <footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
 <dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>

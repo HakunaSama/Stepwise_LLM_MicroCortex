@@ -14,7 +14,7 @@
 <p>给模型三个 token，例如 [开始, 甲, 乙]，要求继续生成 [甲, 乙, 甲, 乙, 结束]。取 8 个符号，A 与 B 必须不同，共有 8×7＝56 个有序组合。把符号排成环，相邻的组合及其逆序整体划到留出集，得到 40 个训练组合、16 个留出组合。这样所有单个符号在训练中都存在，但特定相邻搭配没有出现。</p>
 <p>两个不用训练的基线能帮你解释结果。一直重复末符号、最后加结束符的基线，整段正确数为 0/16；把前两个符号重复两轮、最后加结束符的周期二规则，得到 16/16。二者看到的输入完全相同。模型若在已见组合上得满分，仍有可能只记住了四十个表项。</p>
 <h2 id="用原模型跑两种目标">用原模型跑两种目标</h2>
-<p>从完整仓库的根目录运行。脚本只加载本地 Python 模型定义，随机初始化参数。它使用第 10 个原目录里的文本 MicroCortex；第 16 个原目录还有一份名字相近、用于视觉模型的文件，下载时要选对。<a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/model/model_microcortex.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/model/model_microcortex.py">原版模型定义</a> · <a href="lab-14-capstone.html">毕业实验源码</a></p>
+<p>从完整仓库的根目录运行。脚本只加载本地 Python 模型定义，随机初始化参数。本实验使用 <code>projects/MicroCortex/</code> 中的文本模型。研究图像输入时，再去 <code>projects/MicroCortex-V/</code> 中阅读视觉语言模型。<a href="../../../projects/MicroCortex/model/model_microcortex.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex/model/model_microcortex.py">原版模型定义</a> · <a href="lab-14-capstone.html">毕业实验源码</a></p>
 <pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/14-capstone.py
 python3<span class="w"> </span>textbook/labs/14-capstone.py<span class="w"> </span>--objective<span class="w"> </span>suffix
 </code></pre>
@@ -86,7 +86,7 @@ python3<span class="w"> </span>textbook/labs/14-capstone.py<span class="w"> </sp
 <li>用完整 prompt 一次算出最后位置 logits。再缓存前缀，单独喂入最后一个 token，与完整结果比较。两种目标的实测最大绝对误差均约为 4.77×10⁻⁷。原模型会复用输出容器，保留旧 logits 做对照时应显式保存张量值。</li>
 <li>用缓存增量生成和每步完整重算各生成五步，比较整个生成序列。缓存正确能说明推理路径的一致性，即使模型本身答错也可以通过这一关。这里覆盖的是一次预填充后逐 token 追加。</li>
 </ol>
-<p>若要迁移到完整训练项目，先核对预训练样本的 X/Y 右移、有效标签数量、词表与配置，再从少量文本开始记录留出损失与实际续写。原训练器需要自己的分词器、数据路径和运行环境。教材中的短序列实验足以练习这条检查顺序。<a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py">原预训练数据集</a> · <a href="../../../10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/master/10.%E6%89%8B%E5%86%99%E7%BB%88%E6%9E%81%E7%89%88LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py">原训练器</a></p>
+<p>若要迁移到完整训练项目，先核对预训练样本的 X/Y 右移、有效标签数量、词表与配置，再从少量文本开始记录留出损失与实际续写。原训练器需要自己的分词器、数据路径和运行环境。教材中的短序列实验足以练习这条检查顺序。<a href="../../../projects/MicroCortex/dataset/llm_pretrain_dataset.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex/dataset/llm_pretrain_dataset.py">原预训练数据集</a> · <a href="../../../projects/MicroCortex/trainer/train_pretrain.py" data-remote="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/projects/MicroCortex/trainer/train_pretrain.py">原训练器</a></p>
 <h2 id="练习与验收">练习与验收</h2>
 <ul>
 <li><strong>基础验收</strong>：报告要有数据划分、参数预算、整段命中数、逐位置命中数、生成失败样例和缓存差异。若只贴最后一个训练损失，读者无法核对泛化。</li>
