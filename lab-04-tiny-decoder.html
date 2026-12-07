@@ -1,12 +1,20 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><meta name="theme-color" content="#f9faf8"><title>04-tiny-decoder.py · MicroCortex</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><script src="search-data.js" defer></script><script src="reader.js" defer></script></head>
-<body class=""><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
-<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</a>
-<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="labs.html">实验手册</a><a href="sources.html">资料索引</a></nav>
-<button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
-</div></header><main id="main" class="resource"><p class="trail"><a href="labs.html">实验手册</a></p><h1 class="filename">04-tiny-decoder.py</h1><p>用单层因果 Transformer 学习延迟复制，检查未见组合的生成结果。</p><div class="related"><b>配套章节</b><a href="04-tiny-decoder.html">训练一个能从前文找回答案的解码器</a></div><a class="primary" href="labs/04-tiny-decoder.py" download>下载源文件</a><div class="prose lab-code"><pre><code class="syntax" data-language="python"><span class="sd">&quot;&quot;&quot;用单层因果 Transformer 学习延迟复制，检查未见组合的生成结果。&quot;&quot;&quot;</span>
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f8f8f5"><title>训练一个能复制前文的解码器 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=0d2ff11db9b4"><link rel="stylesheet" href="reader.css?v=2d7cbc56aa3b"><link rel="stylesheet" href="reading.css?v=d3b3be1b2763"><script src="search-data.js?v=5f5433c143df" defer></script><script src="reader.js?v=1252b2ad11ca" defer></script></head>
+<body class="lab-detail-page"><a class="skip" href="#main">跳到正文</a><header class="mast"><div class="mast-inner">
+<a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a>
+<nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html" aria-current="location">实验手册</a><a href="sources.html">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button>
+<details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary><nav aria-label="移动端主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html" aria-current="location">实验手册</a><a href="sources.html">资料索引</a></nav></details></div>
+</div></header><main id="main" class="resource lab-detail">
+<header class="resource-head"><p class="trail"><a href="index.html">教材首页</a><span aria-hidden="true">/</span><a href="labs.html">实验手册</a></p>
+<h1>训练一个能复制前文的解码器</h1><p class="resource-lead">用单层因果 Transformer 学习延迟复制，检查未见组合的生成结果。</p><div class="related"><a href="04-tiny-decoder.html">第 04 章<span> · 训练一个能从前文找回答案的解码器</span></a></div></header>
+<section class="lab-run"><h2>运行实验</h2><p>从仓库或整套实验包的根目录执行。<a href="guide.html">安装实验环境</a></p>
+<div class="prose"><pre><code class="syntax" data-language="bash">python3<span class="w"> </span>textbook/labs/04-tiny-decoder.py
+</code></pre></div></section>
+<section class="lab-source"><div class="source-heading"><h2>Python 源码</h2><a class="quiet" href="labs/04-tiny-decoder.py" download>下载 .py</a></div>
+<p class="filename"><code>04-tiny-decoder.py</code></p><div class="prose lab-code"><pre><code class="syntax" data-language="python"><span class="sd">&quot;&quot;&quot;用单层因果 Transformer 学习延迟复制，检查未见组合的生成结果。&quot;&quot;&quot;</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">sqrt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">torch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nn</span>
@@ -96,7 +104,7 @@
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
     <span class="n">main</span><span class="p">()</span>
-</code></pre></div></main>
-<footer class="footer"><span>MicroCortex · 一步一步学大模型</span><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></footer>
-<dialog id="search" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索">关闭</button></div>
-<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="输入术语、章节或代码" aria-label="搜索关键词"></label><p class="search-status" role="status"></p><div class="results"></div></dialog></body></html>
+</code></pre></div></section></main>
+<footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex <b>·</b> 一步一步学大模型</span></span><nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>
