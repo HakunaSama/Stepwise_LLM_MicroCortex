@@ -15,7 +15,7 @@ logits = LayerNorm(h) @ W_vocab
 
 注意力沿**时间轴**从其他位置取信息；前馈网络在**每个位置内部**沿特征轴做 `32→64→32` 的变换，各位置共用同一组参数。中间的 GELU 引入非线性。只连续使用两层线性映射时，两者可合成一个线性映射。残差加法要求最后一维回到 32，也给梯度保留了直通分支。LayerNorm 在每个 token 的特征轴计算均值与方差，归一化后做可学习的缩放和平移。
 
-原草稿 `SimpleDecoder` 用的是 post-norm，即先相加再归一化。MicroCortex 的 block 采用 pre-norm，RMSNorm 用均方根缩放特征，包含可学习的缩放参数。原工程还用门控前馈层，以 SiLU 激活的 gate 分支逐元素调制 up 分支。比较结构前，先把「归一化做在哪里」「归一化沿哪条轴」写清楚。[原解码器](../../4.手写TransformerDecoder/hand_on_decoder.py) · [原模型实现](../../10.手写终极版LLM-MicroCortex/MicroCortex/model/model_microcortex.py) · [RMSNorm 论文](https://arxiv.org/abs/1910.07467)
+原草稿 `SimpleDecoder` 用的是 post-norm，即先相加再归一化。MicroCortex 的 block 采用 pre-norm，RMSNorm 用均方根缩放特征，包含可学习的缩放参数。原工程还用门控前馈层，以 SiLU 激活的 gate 分支逐元素调制 up 分支。比较结构前，先把「归一化做在哪里」「归一化沿哪条轴」写清楚。[原解码器](../../notes/模型架构/transformer-decoder/hand_on_decoder.py) · [原模型实现](../../projects/MicroCortex/model/model_microcortex.py) · [RMSNorm 论文](https://arxiv.org/abs/1910.07467)
 
 ## 准备一份可以精确评分的数据
 
@@ -56,4 +56,4 @@ python3 textbook/labs/04-tiny-decoder.py
 
 ## 回到完整工程
 
-先在 `MicroCortexConfig` 找模型宽 512、默认 8 层与 6400 词表，再顺着 `MicroCortexBlock → MicroCortexModel → MicroCortexForCausalLM` 找到 block 的输出、缓存和分类头。训练脚本与本章都能定位到「准备样本、计算损失、回传、更新」四步。把本章的 30 条样本换成真实语料后，分词、有效 token 计数与验证集去重都会直接改变结果。[基础版建模 Notebook](../../5.手写基础版LLM/buildMyLLM.ipynb) · [预训练入口](../../10.手写终极版LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py) · [自动求梯度笔记](../../基础中的基础！！！新手勿看/计算图与自动求梯度.md)
+先在 `MicroCortexConfig` 找模型宽 512、默认 8 层与 6400 词表，再顺着 `MicroCortexBlock → MicroCortexModel → MicroCortexForCausalLM` 找到 block 的输出、缓存和分类头。训练脚本与本章都能定位到「准备样本、计算损失、回传、更新」四步。把本章的 30 条样本换成真实语料后，分词、有效 token 计数与验证集去重都会直接改变结果。[基础版建模 Notebook](../../notes/模型架构/basic-llm/buildMyLLM.ipynb) · [预训练入口](../../projects/MicroCortex/trainer/train_pretrain.py) · [自动求梯度笔记](../../notes/数学与基础/pytorch/计算图与自动求梯度.md)

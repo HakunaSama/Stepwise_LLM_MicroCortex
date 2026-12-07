@@ -2,14 +2,22 @@
 
 这本书整理自我从零手写 MicroCortex 和 MicroCortex-V 时留下的学习笔记。在 **15 章、17 个 CPU 实验**里，你会跟着一段文字走完分词、训练和生成，弄清模型怎样利用前文预测下一个词。读到多模态部分，你还可以训练一个颜色问答器，交换两张图，检查它的答案会不会跟着变。
 
+## 仓库导航
+
+| 目录 | 从这里可以找到什么 |
+| --- | --- |
+| [textbook/](textbook/) | 按顺序阅读 15 章教材，运行配套实验，或打开离线网页。初学者可从[学习指南](textbook/GUIDE.md)开始。 |
+| [notes/](notes/) | 按主题查找手写推导、图示和 notebooks。想用旧目录名定位一篇材料，可查[原名与现址对照](textbook/SOURCES.md)。 |
+| [projects/](projects/) | 阅读完整工程。文本模型 [MicroCortex](projects/MicroCortex/) 串联预训练、微调和生成，视觉语言模型 [MicroCortex-V](projects/MicroCortex-V/) 增加了图像编码与投影。 |
+
 ## 从这里开始
 
 | 你想怎么学 | 从哪里开始 |
 | --- | --- |
 | 在 GitHub 或手机上直接读 | 打开[第 01 章](textbook/chapters/01-tokens-and-loss.md)。如果已经学过注意力，可以从下方目录选择训练、推理或多模态章节。 |
-| 用浏览器离线读、搜全书 | [下载离线网页版](textbook/web/microcortex-offline.zip?raw=true)（约 288 KiB），解压后双击 `index.html`。按 `/` 可搜索到具体小节。 |
+| 用浏览器离线读、搜全书 | [下载离线网页版](textbook/web/microcortex-offline.zip?raw=true)，解压后双击 `index.html`。按 `/` 可搜索到具体小节。 |
 | 边读边运行 | [下载整套实验](textbook/web/dist/labs.zip?raw=true)，解压后即可按下方命令开始。包内包含实验脚本、依赖清单和毕业实验所需的原版模型定义。 |
-| 找以前的笔记或 notebook | [原始资料索引](textbook/SOURCES.md)列出了 39 个资料目录及其对应章节。[学习指南](textbook/GUIDE.md)提供三条阅读路线。 |
+| 找以前的笔记或 notebook | [原始资料索引](textbook/SOURCES.md)列出了原仓库 39 个资料目录的现址及对应章节。[学习指南](textbook/GUIDE.md)提供三条阅读路线。 |
 
 已经克隆仓库的读者，可以直接用浏览器打开 `textbook/web/dist/index.html`。网页正文、全文搜索和实验源码都可离线使用；外部论文链接需要联网。
 
@@ -72,8 +80,8 @@ python textbook/labs/14-capstone.py --objective suffix
 
 ## 从教材回到手写工程
 
-- [文本模型 MicroCortex](10.手写终极版LLM-MicroCortex/MicroCortex/) 包含 tokenizer、模型、数据、预训练、微调和部署实现。从第 14 章的微型配置回读原版，最容易把组件对应起来。
-- [视觉语言模型 MicroCortex-V](16.手写终极版VLM-MicroCortex-V/MicroCortex_V/) 包含视觉投影、图文数据与训练器。第 11 章沿着一张图追踪代码中的形状变化。
+- [文本模型 MicroCortex](projects/MicroCortex/) 包含 tokenizer、模型、数据、预训练、微调和部署实现。从第 14 章的微型配置回读原版，最容易把组件对应起来。
+- [视觉语言模型 MicroCortex-V](projects/MicroCortex-V/) 包含视觉投影、图文数据与训练器。第 11 章沿着一张图追踪代码中的形状变化。
 - [原始资料索引](textbook/SOURCES.md) 按主题对照全部 39 个原资料目录。想找某张图、某个旧 notebook 或作者当时读论文的思考，可以从这里进去。
 
 教材正文位于 `textbook/chapters/`。编辑正文或实验后，可按[阅读器构建说明](textbook/web/README.md)重新生成对应网站。

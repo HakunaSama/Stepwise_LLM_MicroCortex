@@ -17,9 +17,9 @@
 | 宿主执行 | 返回文档 ID、片段或错误 | 只执行已声明操作，保留调用与结果的对应关系 |
 | 模型整理答案 | 文本和引用 | 引用的段落能够支撑结论；证据为空时可说明资料不足 |
 
-Function calling 让模型提出结构化调用。MCP 规定宿主、客户端和服务器如何协商能力、发现工具并交换消息；客户端可以把服务器暴露的工具转换成模型可见的工具描述。Agent 在应用层决定何时发起下一步、何时停止。三者可以组合，也可以分别测试。本章按固定的 2025-06-18 版协议理解角色；实验只实现应用内的调用，不建立 MCP 网络连接。[MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18) · [仓库中的 MCP 教程](../../20.MCP前置知识/一个简单的MCP教程.md)
+Function calling 让模型提出结构化调用。MCP 规定宿主、客户端和服务器如何协商能力、发现工具并交换消息；客户端可以把服务器暴露的工具转换成模型可见的工具描述。Agent 在应用层决定何时发起下一步、何时停止。三者可以组合，也可以分别测试。本章按固定的 2025-06-18 版协议理解角色；实验只实现应用内的调用，不建立 MCP 网络连接。[MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18) · [仓库中的 MCP 教程](../../notes/多模态与智能体/mcp/一个简单的MCP教程.md)
 
-一个能多步工作的 Agent 还要维护历史。典型循环是读取状态、选择动作、执行并记录观察、决定继续或结束。ReAct 将行动与对观察的推理结合。把状态组织成图时，可以用“已有可靠证据”“需要改写查询”“超过步数上限”作为三条边的判据。工具抛出异常时应记录明确错误，格式校验失败可让模型修正，永久性错误应结束或换有根据的动作。[ReAct](https://arxiv.org/abs/2210.03629) · [原 LangGraph 实验](../../手写基于LangChain和LangGraph的Agent/agent_part1.ipynb) · [原 Function Calling 笔记](../../function_call/README.md)
+一个能多步工作的 Agent 还要维护历史。典型循环是读取状态、选择动作、执行并记录观察、决定继续或结束。ReAct 将行动与对观察的推理结合。把状态组织成图时，可以用“已有可靠证据”“需要改写查询”“超过步数上限”作为三条边的判据。工具抛出异常时应记录明确错误，格式校验失败可让模型修正，永久性错误应结束或换有根据的动作。[ReAct](https://arxiv.org/abs/2210.03629) · [原 LangGraph 实验](../../notes/多模态与智能体/langgraph-agent/agent_part1.ipynb) · [原 Function Calling 笔记](../../notes/多模态与智能体/function-calling/README.md)
 
 ## 实验：检索成功、无证据和非法参数
 
@@ -27,7 +27,7 @@ Function calling 让模型提出结构化调用。MCP 规定宿主、客户端�
 python3 textbook/labs/12-agents.py
 ```
 
-脚本只有三份微型知识卡，以空格分隔中文词。先读 retrieve，手算“低秩 微调”如何命中 lora 卡；再读 execute，给它一个整数型 query；最后读 study，跟踪它如何将返回片段带入答案。“解码 缓存”会返回 cache 并在句末标出来源，“天气”会返回空结果。未知工具名与错误类型会在执行前被拒绝。确定性策略使每条轨迹都可重放，适合在接入模型之前调试。仓库里还有完整的 RAG notebook 和客户端、服务器示例可继续读。[原 RAG notebook](../../20.MCP前置知识/VideoCode-main/VideoCode-main/使用Python构建RAG系统/rag/main.ipynb) · [原 MCP 示例](../../20.MCP前置知识/)
+脚本只有三份微型知识卡，以空格分隔中文词。先读 retrieve，手算“低秩 微调”如何命中 lora 卡；再读 execute，给它一个整数型 query；最后读 study，跟踪它如何将返回片段带入答案。“解码 缓存”会返回 cache 并在句末标出来源，“天气”会返回空结果。未知工具名与错误类型会在执行前被拒绝。确定性策略使每条轨迹都可重放，适合在接入模型之前调试。仓库里还有完整的 RAG notebook 和客户端、服务器示例可继续读。[原 RAG notebook](../../notes/多模态与智能体/mcp/VideoCode-main/VideoCode-main/使用Python构建RAG系统/rag/main.ipynb) · [原 MCP 示例](../../notes/多模态与智能体/mcp/)
 
 ## 练习与参考解法
 

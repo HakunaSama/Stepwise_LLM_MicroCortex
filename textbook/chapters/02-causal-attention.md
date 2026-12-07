@@ -49,4 +49,4 @@ python3 textbook/labs/02-causal-attention.py
 
 ## 对照原笔记
 
-仓库的 `SelfAttentionV1` 中有一行 `torch.matmul(attention_weight.v)`，按权重乘 V 的数学含义应写作 `attention_weight @ v`。原 GQA 脚本很适合读头的变形与复制过程，其注释也标明演示省略了 mask。把这两段代码与本章的未来扰动测试一起读，可以定位从概念草稿到自回归实现需要补齐的步骤。[单头手稿](../../1.手写SelfAttention/hand_on_self_attention.py) · [多头 Notebook](../../2.手写MultiHeadAttention/hand_on_MHA.ipynb) · [分组查询手稿](../../3.手写GroupQueryAttention/hand_on_GQA.py)
+仓库的 `SelfAttentionV1` 中有一行 `torch.matmul(attention_weight.v)`，按权重乘 V 的数学含义应写作 `attention_weight @ v`。原 GQA 脚本很适合读头的变形与复制过程，其注释也标明演示省略了 mask。把这两段代码与本章的未来扰动测试一起读，可以定位从概念草稿到自回归实现需要补齐的步骤。[单头手稿](../../notes/模型架构/self-attention/hand_on_self_attention.py) · [多头 Notebook](../../notes/模型架构/multi-head-attention/hand_on_MHA.ipynb) · [分组查询手稿](../../notes/模型架构/grouped-query-attention/hand_on_GQA.py)

@@ -10,7 +10,7 @@
 
 ## 用原模型跑两种目标
 
-从完整仓库的根目录运行。脚本只加载本地 Python 模型定义，随机初始化参数。它使用第 10 个原目录里的文本 MicroCortex；第 16 个原目录还有一份名字相近、用于视觉模型的文件，下载时要选对。[原版模型定义](../../10.手写终极版LLM-MicroCortex/MicroCortex/model/model_microcortex.py) · [毕业实验源码](../labs/14-capstone.py)
+从完整仓库的根目录运行。脚本只加载本地 Python 模型定义，随机初始化参数。本实验使用 `projects/MicroCortex/` 中的文本模型。研究图像输入时，再去 `projects/MicroCortex-V/` 中阅读视觉语言模型。[原版模型定义](../../projects/MicroCortex/model/model_microcortex.py) · [毕业实验源码](../labs/14-capstone.py)
 
 ```bash
 python3 textbook/labs/14-capstone.py
@@ -46,7 +46,7 @@ python3 textbook/labs/14-capstone.py --objective suffix
 2. 用完整 prompt 一次算出最后位置 logits。再缓存前缀，单独喂入最后一个 token，与完整结果比较。两种目标的实测最大绝对误差均约为 4.77×10⁻⁷。原模型会复用输出容器，保留旧 logits 做对照时应显式保存张量值。
 3. 用缓存增量生成和每步完整重算各生成五步，比较整个生成序列。缓存正确能说明推理路径的一致性，即使模型本身答错也可以通过这一关。这里覆盖的是一次预填充后逐 token 追加。
 
-若要迁移到完整训练项目，先核对预训练样本的 X/Y 右移、有效标签数量、词表与配置，再从少量文本开始记录留出损失与实际续写。原训练器需要自己的分词器、数据路径和运行环境。教材中的短序列实验足以练习这条检查顺序。[原预训练数据集](../../10.手写终极版LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py) · [原训练器](../../10.手写终极版LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py)
+若要迁移到完整训练项目，先核对预训练样本的 X/Y 右移、有效标签数量、词表与配置，再从少量文本开始记录留出损失与实际续写。原训练器需要自己的分词器、数据路径和运行环境。教材中的短序列实验足以练习这条检查顺序。[原预训练数据集](../../projects/MicroCortex/dataset/llm_pretrain_dataset.py) · [原训练器](../../projects/MicroCortex/trainer/train_pretrain.py)
 
 ## 练习与验收
 

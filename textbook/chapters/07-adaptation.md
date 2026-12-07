@@ -15,7 +15,7 @@
 
 用户内容仍作为上下文参与前向传播；损失在回答位置反传时会经过这些上下文表征。多轮对话要事先确定监督所有助手轮还是仅最后一轮。截断可能删掉整个回答，因此应在打包后检查每条样本的有效目标数，打印几条反解标签做人工核验。训练和推理应复用同一模板，推理前缀末尾接与训练一致的助手起始标记。
 
-仓库 `SFTDataset` 先套用聊天模板，再匹配助手起止标记，并对整个 mask 取 `[1:]`。读代码时留意它根据轮次奇偶重建角色，并使用 `start+1` 确定监督起点。接入含 system 消息的数据或换用没有换行的模板时，可以用上面的手算表逐 token 检查，重点看第一个答案词和终止词。[原始 SFT 数据集](../../11.手写MicroCortex的SFT/llm_full_sft_dataset.py) · [原始 SFT 训练器](../../11.手写MicroCortex的SFT/train_full_sft.py)
+仓库 `SFTDataset` 先套用聊天模板，再匹配助手起止标记，并对整个 mask 取 `[1:]`。读代码时留意它根据轮次奇偶重建角色，并使用 `start+1` 确定监督起点。接入含 system 消息的数据或换用没有换行的模板时，可以用上面的手算表逐 token 检查，重点看第一个答案词和终止词。[原始 SFT 数据集](../../notes/训练与对齐/sft/llm_full_sft_dataset.py) · [原始 SFT 训练器](../../notes/训练与对齐/sft/train_full_sft.py)
 
 ## LoRA 学的是哪个矩阵
 
@@ -23,7 +23,7 @@
 
 假设 W 为 4096×4096，取 r=8，适配器新增 8×4096+4096×8=65,536 个参数，为原权重的约 0.39%。这个比例只描述该层的可训练参数。基座仍要参与前向，也可能需要为梯度穿过基座保留激活。初始化时令 A 随机、B 全零，第一次前向精确复现基座。第一次反向的 A 梯度为零，因为链式法则中出现 B；B 可以立即得到梯度。两者都初始化为零则会卡住。[LoRA 原论文](https://arxiv.org/abs/2106.09685)
 
-若推理时适配器没有 dropout，可以把更新合并进权重一次，随后只执行一次线性映射。合并时必须知道 α/r 的约定、基座版本、目标层及方向。仓库的 `LoRA.forward` 直接计算 B(A(x))，相当于缩放为 1；`apply_lora` 只处理方形的线性层。GQA、MLA 的投影常为长方形，按模块名和维度记录实际命中的层，再统计优化器中的可训练参数，可以发现空适配器或误选层。[原始 LoRA 源码](../../12.手写MicroCortex的LoRA/model_lora.py)
+若推理时适配器没有 dropout，可以把更新合并进权重一次，随后只执行一次线性映射。合并时必须知道 α/r 的约定、基座版本、目标层及方向。仓库的 `LoRA.forward` 直接计算 B(A(x))，相当于缩放为 1；`apply_lora` 只处理方形的线性层。GQA、MLA 的投影常为长方形，按模块名和维度记录实际命中的层，再统计优化器中的可训练参数，可以发现空适配器或误选层。[原始 LoRA 源码](../../notes/训练与对齐/lora/model_lora.py)
 
 ## 教师分布提供第二种监督
 
@@ -36,7 +36,7 @@ KL(q || p) = sum_v q[v] * (log q[v] − log p[v])
 L = α * CE(真实词, student_logits) + (1−α) * T² * KL(q || p)
 ```
 
-在有效回答位置上取平均，冻结教师梯度。T² 用来补偿高温下蒸馏梯度的尺度变化。在 PyTorch 中，`F.kl_div(student_logp, teacher_prob)` 对应上述从教师到学生的 KL。原蒸馏脚本的温度方向注释写反了，softmax 维度参数写作 `hidden_size=-1`，PyTorch 在此处需要 `dim=-1`；配套实验给出可直接运行的写法。[原始蒸馏脚本](../../10.手写终极版LLM-MicroCortex/MicroCortex/trainer/train_distillation.py) · [蒸馏原论文](https://arxiv.org/abs/1503.02531)
+在有效回答位置上取平均，冻结教师梯度。T² 用来补偿高温下蒸馏梯度的尺度变化。在 PyTorch 中，`F.kl_div(student_logp, teacher_prob)` 对应上述从教师到学生的 KL。原蒸馏脚本的温度方向注释写反了，softmax 维度参数写作 `hidden_size=-1`，PyTorch 在此处需要 `dim=-1`；配套实验给出可直接运行的写法。[原始蒸馏脚本](../../projects/MicroCortex/trainer/train_distillation.py) · [蒸馏原论文](https://arxiv.org/abs/1503.02531)
 
 ## 动手冻结、训练与合并
 

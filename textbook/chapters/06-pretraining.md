@@ -8,7 +8,7 @@
 
 准备语料时给每篇文档一个来源标识，清理损坏记录并记录丢弃数量，精确或近似去重，再按文档、来源组或时间划分训练、验证和最终测试。若先用步长 1 切出重叠窗口再随机拆分，验证窗口可能只比某个训练窗口多一个字。用于选择超参数的验证集与最终报告成绩的测试集也要分开。实际训练还应记录分词器版本、切分种子、语料版本和各来源的有效 token 数。
 
-仓库的清洗脚本先规范文本、按语言与长度过滤，再对合并后的 text 列去除完全重复行。其中 train_test_split 用来从输入数据抽样，取出的子集继续用于处理。准备验证集时应另外划出并保存对应的文档标识。[原始数据清洗脚本](../../10.手写终极版LLM-MicroCortex/MicroCortex/dataset/data_process.py)
+仓库的清洗脚本先规范文本、按语言与长度过滤，再对合并后的 text 列去除完全重复行。其中 train_test_split 用来从输入数据抽样，取出的子集继续用于处理。准备验证集时应另外划出并保存对应的文档标识。[原始数据清洗脚本](../../projects/MicroCortex/dataset/data_process.py)
 
 **手推一次右移。** 下表把一句短文本向右填充，假设 PAD 有独立编号。
 
@@ -44,7 +44,7 @@ w_new = (1−lr·λ) w − lr·m_hat / (sqrt(v_hat) + eps)
 
 令 w=2、lr=0.05、λ=0.1，任务梯度为零。AdamW 第一步只收缩权重，得到 1.99。给普通 Adam 的目标加 λw²/2 时，梯度会变成 0.2。第一次偏差修正后分子与分母几乎抵消，权重约为 1.95。这也解释了“两个优化器填同一个 weight_decay”为何会得到不同轨迹。[AdamW 原论文](https://arxiv.org/abs/1711.05101)
 
-预训练通常先用一个小批做过拟合测试，同时查看有效目标、预测形状、梯度范数和参数是否变化。再固定验证集观察泛化。逐渐升高初期学习率称为 warmup，随后可按余弦衰减。读实现时把 t=0 代进公式。仓库的 `get_lr` 直接给出基准学习率的 1.1 倍，然后余弦下降。训练器先做 token 平均，再加 MoE 辅助项；监控验证 PPL 时应单独累计语言模型的 NLL。[预训练器](../../10.手写终极版LLM-MicroCortex/MicroCortex/trainer/train_pretrain.py) · [原始 Adam 和 AdamW 推导](../../Adam和AdamW优化器/Adam和AdamW优化器.md)
+预训练通常先用一个小批做过拟合测试，同时查看有效目标、预测形状、梯度范数和参数是否变化。再固定验证集观察泛化。逐渐升高初期学习率称为 warmup，随后可按余弦衰减。读实现时把 t=0 代进公式。仓库的 `get_lr` 直接给出基准学习率的 1.1 倍，然后余弦下降。训练器先做 token 平均，再加 MoE 辅助项；监控验证 PPL 时应单独累计语言模型的 NLL。[预训练器](../../projects/MicroCortex/trainer/train_pretrain.py) · [原始 Adam 和 AdamW 推导](../../notes/训练与对齐/adam-and-adamw/Adam和AdamW优化器.md)
 
 ## 动手训练一个 bigram
 
@@ -56,7 +56,7 @@ python3 textbook/labs/06_pretraining.py
 
 脚本用一张 6×6 可训练表代替 Transformer，每行表示当前 token 给六个后继打的分数。初始值全为零，六个候选等概率，初始 NLL 应为 ln6。三篇训练文档与两篇验证文档共享颜色循环规则，完整字符串互异。验证集只有 13 个目标，用它观察程序是否符合推导即可。一次运行得到 NLL 1.7918 降到 1.2218，PPL 为 3.393；额外补四列 PAD 后损失相同。结尾概率与颜色重复规则有冲突，bigram 仅看当前颜色，无法从文档长度推断何时结束。[实验代码](../labs/06_pretraining.py)
 
-把实验与原仓库对照，先在 `PretrainDataset.__getitem__` 找到 `[:-1]`、`[1:]` 与两个掩码，再走到训练器的 `loss_mask.sum()`。读到任何一个张量，都问一句“它的时间索引对应输入还是目标”。[原始数据集](../../10.手写终极版LLM-MicroCortex/MicroCortex/dataset/llm_pretrain_dataset.py)
+把实验与原仓库对照，先在 `PretrainDataset.__getitem__` 找到 `[:-1]`、`[1:]` 与两个掩码，再走到训练器的 `loss_mask.sum()`。读到任何一个张量，都问一句“它的时间索引对应输入还是目标”。[原始数据集](../../projects/MicroCortex/dataset/llm_pretrain_dataset.py)
 
 ## 自测与解答
 
