@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>DeepSeek MLA 的矩阵吸收 (Projection Absorption)版本的实现 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>DeepSeek MLA 的矩阵吸收 (Projection Absorption)版本的实现</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e6a8a1e59e8be69eb6e69e84">模型架构</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-latent-attention/README2.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#deepseek中的实现">DeepSeek中的实现：</a></nav></details></nav></div></header><article class="prose"><p>由于本部分内容难度较高，我并没有足够的把握通过我的讲解让你对MLA具备很深刻的认识，所以在此指出一些参考资料，请读者在阅读不部分内容时要结合参考资料一起理解。参考来源：</p>
+<p>DeepSeek-V2高性能推理优化笔记：MLA优化<a href="https://github.com/madsys-dev/deepseekv2-profile/blob/main/workspace/blog/optimizing-mla.md">https://github.com/madsys-dev/deepseekv2-profile/blob/main/workspace/blog/optimizing-mla.md</a></p>
+<p>如何看待 DeepSeek 发布的 MoE 大模型 DeepSeek-V2<a href="https://www.zhihu.com/question/655172528/answer/3492701118">https://www.zhihu.com/question/655172528/answer/3492701118</a></p>
+<p>DeepSeek模型解读:Scaling Law,MLA,MoE<a href="https://zhuanlan.zhihu.com/p/707492425">https://zhuanlan.zhihu.com/p/707492425</a></p>
+<p>苏剑林 缓存与效果的极限拉扯：从MHA、MQA、GQA到MLA</p>
+<p>前面我们从最直观的底层原理展示了MLA的计算过程，现在我们需要探索更多的细节，从代码和公式角度深入理解带有矩阵吸收版本的DeepSeekMLA的工程实现。</p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-latent-attention/assets/image-20250617224912236.png" alt="image-20250617224912236" loading="lazy" decoding="async" /></p>
+<p><img src="images/notes/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/multi-head-latent-attention/assets/deepseek-mla-%E7%9F%A9%E9%98%B5%E5%90%B8%E6%94%B6%E4%B9%8B%E8%BF%B7-20250316140034131-1750153367097-3.webp" alt="deepseek-mla-矩阵吸收之迷-20250316140034131" loading="lazy" decoding="async" /></p>
+<h2 id="deepseek中的实现">DeepSeek中的实现：</h2>
+<p>我们以DeepSeek中实际的参数再来回顾一下整个过程。</p>
+<p>给定输入向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>5120</mn></mrow></msup></mrow></math></span>，其中<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></span>为batch size，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi></mrow></math></span>为seq length，MLA的计算过程如下：</p>
+<h3 id="q向量"><strong>Q向量：</strong></h3>
+<p>首先将输入向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow></math></span>低秩压缩到1536维的低维空间，得到Q压缩向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow></math></span>也就是代码中的q_lora_rank：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup><mo>=</mo><msup><mi>W</mi><mrow><mi>D</mi><mi>Q</mi></mrow></msup><msub><mi>h</mi><mi>t</mi></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>1536</mn></mrow></msup></mrow></math>
+</div>
+<p>然后再将<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow></math></span>投影到<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>ℝ</mi><mrow><mi>H</mi><mi>×</mi><mn>128</mn></mrow></msup></mrow></math></span>的多头向量空间，其中H也=128是heads数，得到了Q向量的q_nope部分<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup></mrow></math></span>：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup><mo>=</mo><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>128</mn></mrow></msup></mrow></math>
+</div>
+<p>再将<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow></math></span>投影到<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>ℝ</mi><mrow><mi>H</mi><mi>×</mi><mn>64</mn></mrow></msup></mrow></math></span>上并使用RoPE嵌入位置信息，得到Q向量的q_rope部分<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>q</mi><mi>t</mi><mi>R</mi></msubsup></mrow></math></span>：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>q</mi><mi>t</mi><mi>R</mi></msubsup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msup><mi>W</mi><mrow><mi>Q</mi><mi>R</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup><mo stretchy="false">)</mo><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>64</mn></mrow></msup></mrow></math>
+</div>
+<p>将两部分拼接的到最终的Q向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>q</mi><mi>t</mi></msub></mrow></math></span>：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>q</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false">[</mo><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup><mo>,</mo><msubsup><mi>q</mi><mi>t</mi><mi>R</mi></msubsup><mo stretchy="false">]</mo><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>192</mn></mrow></msup></mrow></math>
+</div>
+<h3 id="kv向量">KV向量:</h3>
+<p>首先将输入向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow></math></span>低秩压缩到512维的低维空间，得到KV压缩向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mrow></math></span>也就是代码中的kv_lora_rank：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>=</mo><msup><mi>W</mi><mrow><mi>D</mi><mi>K</mi><mi>V</mi></mrow></msup><msub><mi>h</mi><mi>t</mi></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>512</mn></mrow></msup></mrow></math>
+</div>
+<p>然后再将<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mrow></math></span>其投影到<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>ℝ</mi><mrow><mi>H</mi><mi>×</mi><mn>128</mn></mrow></msup></mrow></math></span>的多头向量空间，得到了K向量的k_npoe部分<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup></mrow></math></span>：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup><mo>=</mo><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>128</mn></mrow></msup></mrow></math>
+</div>
+<p>再将输入向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow></math></span>投影到64维空间向量并使用RoPE嵌入位置信息，得到K向量的k_rpoe部分<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup></mrow></math></span></p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msup><mi>W</mi><mrow><mi>K</mi><mi>R</mi></mrow></msup><msub><mi>h</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>64</mn></mrow></msup></mrow></math>
+</div>
+<p>与Q不同的是，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup></mrow></math></span>维度是64而不是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>ℝ</mi><mrow><mi>H</mi><mi>×</mi><mn>64</mn></mrow></msup></mrow></math></span>，完整的K是将K的k_rpoe部分广播到每个head后与k_npoe部分拼接得到：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>k</mi><mi>t</mi></msub><mo>=</mo><mo>[</mo><mtable><mtr><mtd><msubsup><mi>k</mi><mrow><mi>t</mi><mo>,</mo><mn>1</mn></mrow><mi>C</mi></msubsup></mtd><mtd><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup><mtext> </mtext><msubsup><mi>k</mi><mrow><mi>t</mi><mo>,</mo><mn>2</mn></mrow><mi>C</mi></msubsup></mtd><mtd><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup><mtext> </mtext><mo>⋮</mo></mtd><mtd><mo>⋮</mo><mtext> </mtext></mtd></mtr></mtable><mo>]</mo><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>192</mn></mrow></msup></mrow></math>
+</div>
+<p>也就是说，每个head的k_rpoe部分是完全相同的。</p>
+<p>至此我们有了：q_nope,q_rope,k_nope,k_rope,v，现在就可以进行位置编码和注意力计算了</p>
+<h3 id="attention计算">Attention计算：</h3>
+<p>传统的MHA并无差异，首先计算attention score：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>a</mi><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mfrac><mrow><msubsup><mi>q</mi><mi>t</mi><mo>⊤</mo></msubsup><msub><mi>k</mi><mi>t</mi></msub><mo>+</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">k</mi></mrow></mrow><mrow><msqrt><mrow><mn>192</mn></mrow></msqrt></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mfrac><mrow><msup><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup></mrow><mo>⊤</mo></msup><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup><mo>+</mo><msup><mrow><msubsup><mi>q</mi><mi>t</mi><mi>R</mi></msubsup></mrow><mo>⊤</mo></msup><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup><mo>+</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">k</mi></mrow></mrow><mrow><msqrt><mrow><mn>128</mn><mo>+</mo><mn>64</mn></mrow></msqrt></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mi>L</mi></mrow></msup></mrow></math>
+</div>
+<p>计算对V的加权和，并将所有head压平，得到Attention输出：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>o</mi><mo>=</mo><mi>a</mi><mi>·</mi><msub><mi>v</mi><mi>t</mi></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mi>H</mi><mi>×</mi><mn>128</mn></mrow></msup><mo>≅</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>16384</mn></mrow></msup></mrow></math>
+</div>
+<p>经过另一个矩阵<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mi>O</mi></msup></mrow></math></span>的投影，就能得到MLA的最终输出：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>u</mi><mo>=</mo><msup><mi>W</mi><mi>O</mi></msup><mi>o</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>B</mi><mi>×</mi><mi>L</mi><mi>×</mi><mn>5120</mn></mrow></msup></mrow></math>
+</div>
+<h3 id="代码分析">代码分析：</h3>
+<pre><code class="syntax" data-language="python"><span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="o">...</span><span class="p">):</span>
+    <span class="n">bsz</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">hidden_states</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 计算Q：先降维再升维，好处是相比直接使用大小为 [5120, 24576] 的矩阵得到Q</span>
+    <span class="c1"># [5120, 1536] * [1536, 24576] 这样的低秩分解（先得到q_lora_rank再得到q_nope和q_rope）在存储空间和计算量上都大幅度降低</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_up_proj</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">q_down_layernorm</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">q_down_proj</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">)))</span>
+    <span class="c1"># 对q进行分组</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_head_dim</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 切分 q_rope 和 q_nope 部分</span>
+    <span class="n">q_nope</span><span class="p">,</span> <span class="n">q_rope</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+        <span class="n">q</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span>
+    <span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 计算KV</span>
+    <span class="c1"># 一个优化的 MLA KVCache 实现只需要缓存这个 compressed_kv 就行，不过后面实际上展开了</span>
+    <span class="n">compressed_kv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_dowm_proj_with_mqa</span><span class="p">(</span><span class="n">hidden_states</span><span class="p">)</span>
+    <span class="c1"># 切分 c_kv 和 k_rope部分</span>
+    <span class="n">compressed_kv</span><span class="p">,</span> <span class="n">k_rope</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+        <span class="n">compressed_kv</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="c1"># k_rope：[b, seq_len, k_rope_head_dim]，重整维度用于后面广播</span>
+    <span class="n">k_rope</span> <span class="o">=</span> <span class="n">k_rope</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="c1"># [b, 1, seq_len, k_rope_head_dim]</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 将 MLA 展开成标准 MHA 的形式</span>
+    <span class="n">kv</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="c1">#对c_kv进行norm，再升维</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kv_up_proj</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kv_down_layernorm</span><span class="p">(</span><span class="n">compressed_kv</span><span class="p">))</span>
+        <span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="c1">#进行head分组</span>
+        <span class="c1">#[b, num_head, seq_len, ( k_nope_head_dim + v_head_dim )]</span>
+    <span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 因为 kv_up_proj 打包了WUK矩阵和WUV矩阵</span>
+    <span class="c1"># 切分 k_nope 和 v部分</span>
+    <span class="n">k_nope</span><span class="p">,</span> <span class="n">value_states</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+        <span class="n">kv</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="o">...</span>
+    <span class="c1"># 给需要 rope 的部分加 rope</span>
+    <span class="n">q_rope</span><span class="p">,</span> <span class="n">k_rope</span> <span class="o">=</span> <span class="n">apply_rotary_pos_emb</span><span class="p">(</span><span class="n">q_rope</span><span class="p">,</span> <span class="n">k_rope</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">position_ids</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 更新和拼接历史 KVCache，可以看到这里存储的是展开后的 MHA KVCache，也就是存储最后可以直接用于计算的K和V</span>
+    <span class="c1"># 其中 q_head_dim 等于 qk_nope_head_dim + qk_rope_head_dim</span>
+    <span class="n">query_states</span> <span class="o">=</span> <span class="n">k_rope</span><span class="o">.</span><span class="n">new_empty</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_head_dim</span><span class="p">)</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">q_nope</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">q_rope</span>
+    <span class="n">key_states</span> <span class="o">=</span> <span class="n">k_rope</span><span class="o">.</span><span class="n">new_empty</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_head_dim</span><span class="p">)</span>
+    <span class="n">key_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">k_nope</span>
+    <span class="n">key_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">k_rope</span>
+    <span class="k">if</span> <span class="n">past_key_value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">cache_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;sin&quot;</span><span class="p">:</span> <span class="n">sin</span><span class="p">,</span> <span class="s2">&quot;cos&quot;</span><span class="p">:</span> <span class="n">cos</span><span class="p">}</span>  <span class="c1"># Specific to RoPE models</span>
+        <span class="n">key_states</span><span class="p">,</span> <span class="n">value_states</span> <span class="o">=</span> <span class="n">past_key_value</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">key_states</span><span class="p">,</span> <span class="n">value_states</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layer_idx</span><span class="p">,</span> <span class="n">cache_kwargs</span>
+        <span class="p">)</span>
+
+    <span class="c1"># 后续就是标准的 MHA 代码，不再赘述</span>
+    <span class="o">...</span>
+</code></pre>
+<h3 id="mla模块的实现优化">MLA模块的实现优化：</h3>
+<h4 id="kv-cache"><strong>KV Cache</strong>：</h4>
+<p>在开源的版本中，存储的是完整的KV Cache，其实是违背了MLA减少KV Cache的本心的，我们尝试改为存储压缩后的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mrow></math></span>，这里跟前面的理论部分一样，我们还要存储进行旋转位置编码之后的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup></mrow></math></span></p>
+<pre><code class="syntax" data-language="python"><span class="c1"># CacheCompressed</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hidden_states_q</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">q_position_ids</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">LongTensor</span><span class="p">,</span> <span class="n">compressed_kv</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="n">kv_seq_len</span> <span class="o">=</span> <span class="n">compressed_kv</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">compressed_kv</span><span class="p">,</span> <span class="n">k_rope</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span>
+        <span class="n">compressed_kv</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="n">k_rope</span> <span class="o">=</span> <span class="n">k_rope</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">kv_seq_len</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="c1">#对c_kv进行norm，再升维</span>
+    <span class="n">kv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_up_proj</span><span class="p">(</span><span class="n">compressed_kv</span><span class="p">)</span> \
+        <span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">kv_seq_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">)</span> \
+        <span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="c1">#进行head分组</span>
+    <span class="c1">#[b, num_head, seq_len, ( k_nope_head_dim + v_head_dim )]</span>
+&#32;&#32;&#32;&#32;
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 因为 kv_up_proj 打包了WUK矩阵和WUV矩阵</span>
+    <span class="c1"># 切分 k_nope 和 v部分    </span>
+    <span class="n">k_nope</span><span class="p">,</span> <span class="n">value_states</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">kv</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="o">...</span>&#32;
+</code></pre>
+<p>注意两者入参的区别，明显compressed_kv小于完整的kv，因为compressed_kv是所有head共享的，缓存的内容从(batch, seq_len, num_head, nope_dim + rope_dim)变成了(batch, seq_len, compressed_dim)。</p>
+<p>相比于缓存完整的KVCache，缓存压缩后的KVCache会带来较大的性能下降，因为要从compressed_dim 升维到完整的kv，当前的CacheCompressed实现实际上并不能缓解KVCache过大的问题，因为在计算MLA时，仍然需要存储解压后的完整的KVCache，还是可能引起OOM崩溃。</p>
+<h4 id="矩阵吸收">矩阵吸收：</h4>
+<p>但是DeepSeekV2中提出可以将解压缩矩阵吸收到Q-projection和Out-projection中，从而可以在不解压缩KVCache的情况下直接计算出最终的Attention结果。</p>
+<p><strong>对于K的吸收</strong>：</p>
+<p>在Attention Scores的计算公式中，非RoPE部分可以做展开</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>a</mi><mi>t</mi><mi>t</mi><mi>e</mi><mi>n</mi><mi>t</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>w</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>t</mi><mo>=</mo><msup><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup></mrow><mo>⊤</mo></msup><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mo stretchy="false">(</mo><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup><msup><mo stretchy="false">)</mo><mrow><mo>⊤</mo></mrow></msup><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><msup><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mo stretchy="false">(</mo><msup><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup><mo stretchy="false">)</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup></mtd></mtr></mtable></mrow></math>
+</div>
+<p>即通过矩阵乘法结合律，可以改为计算：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo stretchy="false">(</mo><msup><mrow><msubsup><mi>c</mi><mi>t</mi><mi>Q</mi></msubsup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>这样就可以避免解压缩出完整的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup></mrow></math></span></p>
+<p>并且在原始版本的解压缩过程中，由于每个token的K都需要和<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>相乘才能够得到，计算量较大，矩阵吸收后，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>只需要对<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup></mrow></math></span>这一个向量相乘，也大大减少了浮点计算量。</p>
+<p><strong>对于V的吸收</strong>：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>f</mi><mi>i</mi><mi>n</mi><mi>a</mi><mi>l</mi><mi>o</mi><mi>u</mi><mi>t</mi><mi>p</mi><mi>u</mi><mi>t</mi><mo>=</mo><msub><mi>A</mi><mrow><mi>w</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>t</mi></mrow></msub><mo stretchy="false">(</mo><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo stretchy="false">)</mo><msub><mi>W</mi><mi>O</mi></msub></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><msub><mi>A</mi><mrow><mi>w</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>t</mi></mrow></msub><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup><msup><mi>W</mi><mi>O</mi></msup></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><msub><mi>A</mi><mrow><mi>w</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>t</mi></mrow></msub><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo stretchy="false">(</mo><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup><msup><mi>W</mi><mi>O</mi></msup><mo stretchy="false">)</mo></mtd></mtr></mtable></mrow></math>
+</div>
+<p>其中<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup><msup><mi>W</mi><mi>O</mi></msup></mrow></math></span>可以像K吸收中的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow><mrow><mo>⊤</mo></mrow></msup><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>一样被吸收。但是一般来说就是通过调整运算顺序来减少中间大矩阵的生成。</p>
+<p>为了表达清楚，采用爱因斯坦求和约定（Einstein）来描述：</p>
+<p>（爱因斯坦求和约定（Einstein）和einsum函数需要读者自行学习，有一点困难，但还请具有耐心，这个知识能够帮助你更好的理解矩阵、向量、张量的乘法。）</p>
+<pre><code class="syntax" data-language="python"><span class="c1">#b: batch_size</span>
+<span class="c1">#h: head_number &#9;头数</span>
+<span class="c1">#d: value dim		v维度</span>
+<span class="c1">#c: compressed_dim	压缩向量维度</span>
+<span class="c1">#l: seq_len			序列长度</span>
+<span class="c1">#q: seq_len</span>
+<span class="c1">#D: output_dim/hidden_dim	最终输出向量维度</span>
+
+<span class="c1">#W_UV &#9;[h,d,c] 对于每个头 h有一个d-&gt;c的变换矩阵</span>
+<span class="c1">#c_t_KV	[b,l,c] 对于每个batch b的每一个token l，有一个c维度的c_t_KV</span>
+<span class="n">v_t</span> <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;hdc,blc-&gt;blhd&#39;</span><span class="p">,</span> <span class="n">W_UV</span><span class="p">,</span> <span class="n">c_t_KV</span><span class="p">)</span> <span class="c1"># (1) v=W_UV * c_t_KV</span>
+<span class="c1">#v_t	[b,l,h,d] 对于每个batch b的每一个token l，每一个head h，都有一个d维度的v_t</span>
+
+<span class="c1">#a		[b,q,h,l] 对于每个batch b中的每一个q位置，在h头上，对于l位置的注意力分数</span>
+<span class="c1">#v_t	[b,l,h,d] 对于每个batch b的每一个l位置，在h头上，都有一个d维度的v_t</span>
+<span class="c1">#&#39;bqhl,blhd-&gt;bqhd&#39;两个l维度消除了，代表在l维度上求和了，q位置的v最后是所有l位置的v乘以分数求和的结果；</span>
+<span class="c1">#b和h维度在两个输入中都有，输出中也有，代表既没有被求和，也没有被广播</span>
+<span class="n">o</span>   <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bqhl,blhd-&gt;bqhd&#39;</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">v_t</span><span class="p">)</span>     <span class="c1"># (2) o=a * v_t</span>
+
+<span class="n">u</span>   <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;hdD,bhqd-&gt;bqD&#39;</span><span class="p">,</span> <span class="n">W_o</span><span class="p">,</span> <span class="n">o</span><span class="p">)</span>       <span class="c1"># (3) u=W_o * o</span>
+
+<span class="c1"># 将上述三式合并，得到总的计算过程</span>
+<span class="n">u</span>   <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;hdc,blc,bqhl,hdD-&gt;bqD&#39;</span><span class="p">,</span> <span class="n">W_UV</span><span class="p">,</span> <span class="n">c_t_KV</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">W_o</span><span class="p">)</span> <span class="c1"># W_UV * c_t_KV * a * W_o</span>
+
+<span class="c1"># 利用结合律改变计算顺序</span>
+<span class="n">o_</span>  <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bhql,blc-&gt;bhqc&#39;</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c_t_KV</span><span class="p">)</span> <span class="c1"># (4)  </span>
+<span class="c1"># # 相对于 1 来说，中间变量更小，从 (b, l, h, d) 变成了(b, h, q, c)</span>
+<span class="n">o</span>   <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bhqc,hdc-&gt;bhqd&#39;</span><span class="p">,</span> <span class="n">o_</span><span class="p">,</span> <span class="n">W_UV</span><span class="p">)</span>  <span class="c1"># (5)</span>
+<span class="n">u</span>   <span class="o">=</span> <span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;hdD,bhqd-&gt;bqD&#39;</span><span class="p">,</span> <span class="n">W_o</span><span class="p">,</span> <span class="n">o</span><span class="p">)</span>     <span class="c1"># (6)</span>
+</code></pre>
+<p>具体代码实现如下：</p>
+<pre><code class="syntax" data-language="python"><span class="c1"># Absorbed_CacheCompressed</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="n">hidden_states_q</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">q_position_ids</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">LongTensor</span><span class="p">,</span> <span class="n">compressed_kv</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="n">kv_up_proj</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_up_proj</span><span class="o">.</span><span class="n">weight</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span><span class="p">)</span>
+    <span class="c1"># q_absorb [num_heads, k_nope_head_dim, kv_lora_rank]</span>
+    <span class="n">q_absorb</span> <span class="o">=</span> <span class="n">kv_up_proj</span><span class="p">[:,</span> <span class="p">:</span><span class="bp">self</span><span class="o">.</span><span class="n">q_nope_head_dim</span><span class="p">,:]</span>
+    <span class="c1"># out_absorb [num_heads, v_head_dim, kv_lora_rank]</span>
+    <span class="n">out_absorb</span> <span class="o">=</span> <span class="n">kv_b_proj</span><span class="p">[:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_nope_head_dim</span><span class="p">:,</span> <span class="p">:]</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#获取旋转矩阵</span>
+    <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rotary_emb</span><span class="p">(</span><span class="n">q_rope</span><span class="p">)</span>
+    <span class="c1">#对q_rope进行旋转位置编码，因为k_rope是直接从kvcache中取的，所以不用位置编码</span>
+    <span class="n">q_rope</span> <span class="o">=</span> <span class="n">apply_rotary_pos_emb</span><span class="p">(</span><span class="n">q_rope</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">q_position_ids</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="n">qk_head_dim</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_rope_head_dim</span>
+    <span class="n">query_states</span> <span class="o">=</span> <span class="n">k_rope</span><span class="o">.</span><span class="n">new_empty</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="n">qk_head_dim</span><span class="p">)</span>
+    <span class="c1"># 此处改变了q_nope的计算顺序</span>
+    <span class="c1"># q_nope * WUK矩阵</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;hdc,bhid-&gt;bhic&#39;</span><span class="p">,</span> <span class="n">q_absorb</span><span class="p">,</span> <span class="n">q_nope</span><span class="p">)</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kv_lora_rank</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">q_rope</span>
+&#32;&#32;&#32;&#32;
+    <span class="o">...</span>
+
+    <span class="n">attn_weights</span> <span class="o">=</span> <span class="n">nn</span><span class="o">.</span><span class="n">functional</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span>
+        <span class="n">attn_weights</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">q_nope</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="c1"># 此处改变了attn_output的计算顺序</span>
+    <span class="c1"># Aweight * compressed_kv</span>
+    <span class="n">attn_output</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bhql,blc-&gt;bhqc&#39;</span><span class="p">,</span> <span class="n">attn_weights</span><span class="p">,</span> <span class="n">compressed_kv</span><span class="p">)</span>
+    <span class="c1"># Aweight * compressed_kv * WUV</span>
+    <span class="n">attn_output</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bhqc,hdc-&gt;bhqd&#39;</span><span class="p">,</span> <span class="n">attn_output</span><span class="p">,</span> <span class="n">out_absorb</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">attn_output</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">!=</span> <span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;`attn_output` should be of size </span><span class="si">{</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span><span class="w"> </span><span class="n">q_len</span><span class="p">,</span><span class="w"> </span><span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">)</span><span class="si">}</span><span class="s2">, but is&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot; </span><span class="si">{</span><span class="n">attn_output</span><span class="o">.</span><span class="n">size</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">attn_output</span> <span class="o">=</span> <span class="n">attn_output</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
+    <span class="n">attn_output</span> <span class="o">=</span> <span class="n">attn_output</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">v_head_dim</span><span class="p">)</span>
+    <span class="n">attn_output</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">o_proj</span><span class="p">(</span><span class="n">attn_output</span><span class="p">)</span>
+</code></pre>
+<h4 id="move-elision移动省略">Move Elision移动省略：</h4>
+<p>还记得我们之前说过在实际实现中，rope部分和nope部分不会拼接么，在原始代码中query_states和key_states会通过拼接RoPE和非RoPE部分得到：</p>
+<pre><code class="syntax" data-language="python"><span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="o">...</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="n">query_states</span> <span class="o">=</span> <span class="n">k_pe</span><span class="o">.</span><span class="n">new_empty</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">q_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_head_dim</span><span class="p">)</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">q_nope</span>
+    <span class="n">query_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">q_pe</span>
+
+    <span class="n">key_states</span> <span class="o">=</span> <span class="n">k_pe</span><span class="o">.</span><span class="n">new_empty</span><span class="p">(</span><span class="n">bsz</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_heads</span><span class="p">,</span> <span class="n">kv_seq_len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">q_head_dim</span><span class="p">)</span>
+    <span class="n">key_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span><span class="p">]</span> <span class="o">=</span> <span class="n">k_nope</span>
+    <span class="n">key_states</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="bp">self</span><span class="o">.</span><span class="n">qk_nope_head_dim</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">k_pe</span>
+    <span class="o">...</span>
+</code></pre>
+<p>这个过程会产生大量无用的数据拷贝和广播，会占据大量的显存空间导致OOM，可以采用Move Elision优化，即不再拼接rope和nope部分，而是直接分别计算rope和nope部分的attention score，然后相加</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>q</mi><mi>t</mi><mo>⊤</mo></msubsup><msub><mi>k</mi><mi>t</mi></msub><mo>=</mo><msup><mrow><msubsup><mi>q</mi><mi>t</mi><mi>C</mi></msubsup></mrow><mo>⊤</mo></msup><msubsup><mi>k</mi><mi>t</mi><mi>C</mi></msubsup><mo>+</mo><msup><mrow><msubsup><mi>q</mi><mi>t</mi><mi>R</mi></msubsup></mrow><mo>⊤</mo></msup><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup></mrow></math>
+</div>
+<p>代码如下：</p>
+<pre><code class="syntax" data-language="python"><span class="c1"># Absorbed_CacheCompressed_MoveElision</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="o">...</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="c1"># qk_head_dim = self.kv_lora_rank + self.qk_rope_head_dim</span>
+    <span class="c1"># query_states = k_pe.new_empty(bsz, self.num_heads, q_len, qk_head_dim)</span>
+    <span class="c1"># query_states[:, :, :, : self.kv_lora_rank] = torch.einsum(&#39;hdc,bhid-&gt;bhic&#39;, q_absorb, q_nope)</span>
+    <span class="c1"># query_states[:, :, :, self.kv_lora_rank :] = q_pe</span>
+
+    <span class="c1"># key_states = k_pe.new_empty(bsz, self.num_heads, kv_seq_len, qk_head_dim)</span>
+    <span class="c1"># key_states[:, :, :, : self.kv_lora_rank] = compressed_kv.unsqueeze(1)</span>
+    <span class="c1"># key_states[:, :, :, self.kv_lora_rank :] = k_pe</span>
+
+    <span class="c1"># attn_weights = torch.matmul(query_states, key_states.transpose(2, 3)) * self.softmax_scale</span>
+
+    <span class="n">attn_weights</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">q_pe</span><span class="p">,</span> <span class="n">k_pe</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="o">+</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;bhqc,blc-&gt;bhql&#39;</span><span class="p">,</span> <span class="n">q_nope</span><span class="p">,</span> <span class="n">compressed_kv</span><span class="p">)</span>
+    <span class="n">attn_weights</span> <span class="o">*=</span> <span class="bp">self</span><span class="o">.</span><span class="n">softmax_scale</span>
+    <span class="o">...</span>
+</code></pre>
+<h4 id="materializing-projection-matrices">Materializing Projection Matrices?</h4>
+<p>DeepSeek-v2中提出的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>被<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow></math></span>吸收，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup></mrow></math></span>被<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>O</mi></mrow></msup></mrow></math></span>吸收，但是其实并没有必要改变顺序，对模型参数进行预处理，将<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>和<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow></math></span>相乘以及<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup></mrow></math></span>和<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>O</mi></mrow></msup></mrow></math></span>相乘，因为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>K</mi></mrow></msup></mrow></math></span>与<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>Q</mi></mrow></msup></mrow></math></span>相乘后的结果，可以视为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi></mrow></math></span>个大小为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1536</mn><mi>×</mi><mn>512</mn></mrow></math></span>的低秩（不超过128）矩阵，而<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mrow><mi>U</mi><mi>V</mi></mrow></msup></mrow></math></span>与<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>W</mi><mi>O</mi></msup></mrow></math></span>相乘的结果可以视为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi></mrow></math></span>个大小为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>5120</mn><mi>×</mi><mn>512</mn></mrow></math></span>的低秩矩阵。相比于用这些特别大的低秩矩阵做投影，明显不如按照低秩分解形式依次相乘来得划算。因此，我们认为这一步的优化并不是很有必要，所以在代码中，你会发现并没有很多吸收的步骤。</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

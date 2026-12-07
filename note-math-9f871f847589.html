@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>大模型强化学习 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>大模型强化学习</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e8aeade7bb83e4b88ee5afb9e9bd90">训练与对齐</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#用户偏好数据">用户偏好数据</a><a href="#reward模型的loss">reward模型的loss</a><a href="#如何利用huagging-face-trl库来训练一个reward模型">如何利用huagging face trl库来训练一个reward模型</a><a href="#ppo">PPO</a><a href="#如何利用trl库里的ppo-trainer来训练">如何利用trl库里的ppo trainer来训练：</a><a href="#模型组成-ppo算法涉及四个关键模型">模型组成 PPO算法涉及四个关键模型：</a><a href="#训练流程-ppo采用两阶段循环更新策略">训练流程 PPO采用两阶段循环更新策略：</a></nav></details></nav></div></header><article class="prose"><p>如何使用ppo算法对大模型进行强化学习呢？大模型的训练步骤为预训练模型、SFT模型、Reward模型、PPO模型，reward模型来为模型的输出进行打分提供奖励信号</p>
+<p>怎么训练一个reward模型呢？首先我们需要reward模型的数据。</p>
+<h2 id="用户偏好数据">用户偏好数据</h2>
+<p>具体来说就是对同一个问题两个答案的比较数据，相比较于给一个答案进行评分，偏好数据更容易生成。</p>
+<p>例如：question：什么是数据库？</p>
+<p>chosen：数据库是一个有组织的数据集合，允许高校的数据存储、检索和管理。</p>
+<p>rejected：数据库用于存储数据。</p>
+<p>虽然我们训练reward model使用的是偏好数据，但是对于reward model来说，最终需要能够<strong>针对一个问答序列给出明确的得分</strong>，reward model可以是多样的，只要能够接受一个问答序列，输出一个得分值即可。一般会采用跟当前模型能力差不多或者能力更高的模型来训练reward模型，这里有一个问题，为什么一个和当前模型能力差不多的模型可以提供改进的监督信号呢，因为评价一个回答的好坏，比生成一个好的回答更加容易，而且随着模型输出能力的提升，模型的评价能力也在提升，那么是不是可以无止尽的提升大模型的能力呢，也并不是的，大模型能力的极限是由预训练过程决定的，强化学习只是能让模型能力尽可能逼近极限。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624184810504.png" alt="image-20250624184810504" loading="lazy" decoding="async" /></p>
+<p>如何用大模型给问答对给出得分呢？首先把问答拼接在一起，作为输入，对标准的大模型，每个token在大模型输出层会通过lm head层，输入维度是hidden size，输出的维度是字典维度，lm head参数是所有token共享的。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624184901374.png" alt="image-20250624184901374" loading="lazy" decoding="async" /></p>
+<p>当改造大模型为一个reward模型时，需要一个score head和lm head类似，输入维度是hidden size，输出维度是1，并且只对序列的最后一个token调用score head，因为只有最后一个token能看到前面所有的序列，可以对整个序列进行评分。</p>
+<h2 id="reward模型的loss">reward模型的loss</h2>
+<p>reward模型的loss训练数据集是一对比较数据，需要调用两次reward模型，用正数据得分减去负数据得分，然后对差值调用logsigmod作为损失值，也就是如果正的得分小于负的得分，插值为负，损失呈指数级增长，相反则快速下降，</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>L</mi><mi>o</mi><mi>s</mi><mi>s</mi><mo>=</mo><mo>−</mo><mi>log</mi><mi>s</mi><mi>i</mi><mi>g</mi><mi>m</mi><mi>o</mi><mi>d</mi><mo stretchy="false">(</mo><mi>c</mi><mi>h</mi><mi>o</mi><mi>s</mi><mi>e</mi><mi>n</mi><mo>−</mo><mi>r</mi><mi>e</mi><mi>j</mi><mi>e</mi><mi>c</mi><mi>t</mi><mi>e</mi><mi>d</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mi>L</mi><mi>o</mi><mi>s</mi><mi>s</mi><mo>=</mo><msub><mrow><mo>−</mo><mi>log</mi><mo stretchy="false">(</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>x</mi></mrow></msup></mrow></mfrac><mo stretchy="false">)</mo></mrow><mrow><mi>x</mi><mo>=</mo><mi>c</mi><mi>h</mi><mi>o</mi><mi>s</mi><mi>e</mi><mi>n</mi><mo>−</mo><mi>r</mi><mi>e</mi><mi>j</mi><mi>e</mi><mi>c</mi><mi>t</mi><mi>e</mi><mi>d</mi></mrow></msub></mtd></mtr></mtable></mrow></math>
+</div>
+<h2 id="如何利用huagging-face-trl库来训练一个reward模型">如何利用huagging face trl库来训练一个reward模型</h2>
+<p>每一条数据都包含三个部分，question，chosen，rejected，</p>
+<pre><code class="syntax" data-language="json"><span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;Python中的字典是什么？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;Python中的字典是一种无序的可变容器，允许使用键-值对来存储数据。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;Python中的字典用于存储数据。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;什么是回归分析？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;回归分析是一种统计方法，用于确定变量之间的关系，通常用于预测和模型拟合。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;回归分析是一种数据分析方法。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;如何优化机器学习模型？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;优化机器学习模型可以通过调节超参数、选择合适的模型和特征工程来实现。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;优化模型可以提高性能。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;什么是机器学习？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;机器学习是一种人工智能方法，通过算法和统计模型使计算机系统能够执行特定任务，而无需明确编程指令。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;机器学习是计算机科学的一个领域。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;Python的主要特点是什么？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;Python的主要特点包括简洁的语法、强大的库支持以及跨平台的兼容性。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;Python是一种编程语言。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;如何进行数据清洗？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;数据清洗通常包括处理缺失值、去除重复数据、标准化数据格式等步骤。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;数据清洗是数据处理的一部分。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;什么是数据库？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;数据库是一个有组织的数据集合，允许高效的数据存储、检索和管理。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;数据库用于存储数据。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;深度学习和机器学习的区别是什么？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;深度学习是机器学习的一个子集，主要通过神经网络处理数据，而传统机器学习算法不依赖于神经网络。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;深度学习是机器学习的一部分。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;如何使用Pandas加载CSV文件？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;你可以使用Pandas的`read_csv()`函数来加载CSV文件，并将其转换为DataFrame。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;使用Pandas加载CSV文件。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;question&quot;</span><span class="p">:</span><span class="s2">&quot;什么是自然语言处理？&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;chosen&quot;</span><span class="p">:</span><span class="s2">&quot;自然语言处理是计算机科学与人工智能的一个子领域，专注于机器与人类语言的交互。&quot;</span><span class="p">,</span><span class="nt">&quot;rejected&quot;</span><span class="p">:</span><span class="s2">&quot;自然语言处理是计算机科学的一部分。&quot;</span><span class="p">}</span>
+</code></pre>
+<p>接下来看一下训练代码，首先是定义tokenizer，注意这个模型的类型是序列分类模型，当分类为1时就是一个回归模型，可以输出单个连续值，以量化模型的方式加载，定义LoraConfig。config里需要指定训练的任务是sequence classification</p>
+<pre><code class="syntax" data-language="python"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">peft</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoraConfig</span><span class="p">,</span> <span class="n">TaskType</span><span class="p">,</span> <span class="n">get_peft_model</span><span class="p">,</span> <span class="n">prepare_model_for_kbit_training</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span><span class="p">,</span> <span class="n">AutoModelForSequenceClassification</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">RewardTrainer</span><span class="p">,</span> <span class="n">RewardConfig</span>
+
+<span class="n">model_path</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">&#39;D:\work\models\Meta-Llama-3.1-8B-Instruct&#39;</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_path</span><span class="p">,</span> <span class="n">use_fast</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">padding_side</span> <span class="o">=</span> <span class="s2">&quot;right&quot;</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">eos_token</span>
+<span class="n">bnb_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
+    <span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_use_double_quant</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">&quot;nf4&quot;</span><span class="p">,</span>
+    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span>
+<span class="p">)</span>
+<span class="c1">#初始化一个序列分类模型，当分类为1时就是一个回归模型，可以输出单个连续值</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForSequenceClassification</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_path</span><span class="p">,</span>
+                                                           <span class="n">num_labels</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                                                           <span class="n">quantization_config</span><span class="o">=</span><span class="n">bnb_config</span><span class="p">)</span><span class="c1">#以量化模型方式加载</span>
+<span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">pad_token_id</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token_id</span>
+<span class="c1">#定义lora config</span>
+<span class="n">peft_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span>
+    <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+    <span class="n">target_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;q_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;v_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;k_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;o_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;gate_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;down_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;up_proj&quot;</span>
+                    <span class="p">],</span>
+    <span class="n">task_type</span><span class="o">=</span><span class="n">TaskType</span><span class="o">.</span><span class="n">SEQ_CLS</span><span class="p">,</span><span class="c1">#训练任务为序列分类</span>
+    <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+    <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span>
+<span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">prepare_model_for_kbit_training</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="c1">#为量化模型训练准备</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">get_peft_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">peft_config</span><span class="p">)</span><span class="c1">#得到lora模型</span>
+<span class="n">model</span><span class="o">.</span><span class="n">print_trainable_parameters</span><span class="p">()</span>
+
+<span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="c1">#加载偏好数据</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;./data/preference.json&quot;</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">item</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+        <span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+
+<span class="c1">#具体处理过程是，将问题和回答拼接起来，包括chosen和rejected，然后分别对两个问答对进行分词</span>
+<span class="c1">#生成一个新的数据样本，这个数据样本里必须包括四项，input_ids_chosen，attention_mask_chosen，input_ids_rejected，attention_mask_rejected</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">process_func</span><span class="p">(</span><span class="n">example</span><span class="p">):</span>
+    <span class="n">chosen</span> <span class="o">=</span> <span class="n">example</span><span class="p">[</span><span class="s2">&quot;question&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">example</span><span class="p">[</span><span class="s2">&quot;chosen&quot;</span><span class="p">]</span>
+    <span class="n">rejected</span> <span class="o">=</span> <span class="n">example</span><span class="p">[</span><span class="s2">&quot;question&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">example</span><span class="p">[</span><span class="s2">&quot;rejected&quot;</span><span class="p">]</span>
+
+    <span class="n">tokenized_chosen</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span>
+    <span class="n">tokenized_rejected</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span><span class="n">rejected</span><span class="p">)</span>
+
+    <span class="n">new_example</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">new_example</span><span class="p">[</span><span class="s2">&quot;input_ids_chosen&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tokenized_chosen</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]</span>
+    <span class="n">new_example</span><span class="p">[</span><span class="s2">&quot;attention_mask_chosen&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tokenized_chosen</span><span class="p">[</span><span class="s2">&quot;attention_mask&quot;</span><span class="p">]</span>
+    <span class="n">new_example</span><span class="p">[</span><span class="s2">&quot;input_ids_rejected&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tokenized_rejected</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]</span>
+    <span class="n">new_example</span><span class="p">[</span><span class="s2">&quot;attention_mask_rejected&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tokenized_rejected</span><span class="p">[</span><span class="s2">&quot;attention_mask&quot;</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">new_example</span>
+
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">process_func</span><span class="p">,</span> <span class="n">remove_columns</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;question&#39;</span><span class="p">,</span> <span class="s1">&#39;chosen&#39;</span><span class="p">,</span> <span class="s1">&#39;rejected&#39;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+
+<span class="c1">#定义一个训练reward模型的config，定义模型输出的位置，epoch，每个gpu上的batch_size</span>
+<span class="n">config</span> <span class="o">=</span> <span class="n">RewardConfig</span><span class="p">(</span><span class="n">output_dir</span><span class="o">=</span><span class="s2">&quot;./reward_model&quot;</span><span class="p">)</span>
+<span class="n">config</span><span class="o">.</span><span class="n">num_train_epochs</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">config</span><span class="o">.</span><span class="n">per_device_train_batch_size</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="c1">#定义一个reward trainer，传入model，tokenizer，config和dataset</span>
+<span class="n">trainer</span> <span class="o">=</span> <span class="n">RewardTrainer</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+    <span class="n">tokenizer</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">,</span>
+    <span class="n">args</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+    <span class="n">train_dataset</span><span class="o">=</span><span class="n">dataset</span>
+<span class="p">)</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+<span class="n">trainer</span><span class="o">.</span><span class="n">save_model</span><span class="p">(</span><span class="s2">&quot;./reward_model&quot;</span><span class="p">)</span>
+</code></pre>
+<h2 id="ppo">PPO</h2>
+<p>接下来我们讨论ppo的训练，首先训练ppo时涉及四个模型：</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624210359861.png" alt="image-20250624210359861" loading="lazy" decoding="async" /></p>
+<p>Reference LLM	基准模型ppo（HS*VS）：一般是sft后的大模型，新训练的模型输出的概率分布不能和基准模型相差太大，基准模型输出是通过LMH，输入维度是token的hidden size，输出是字典维度，根据概率抽样得到输出token</p>
+<p>Active LLM	训练模型（HS*VS）：结构和基准模型完全一致，ppo训练的目标是优化训练模型，同时模型输出的概率分布不能与基准模型相差太大</p>
+<p>Reward LLM	奖励模型（HS*1）：它来对一个问答序列进行评分，输出一个分数，它的输出是通过一个score head，输入维度是token的hidden size，输出维度是1，问答对序列的最后一个token的输出通过score head的计算后得到的就是这个问答序列的得分</p>
+<p>State-Value Model	状态价值模型（HS*1）：它会对每个状态评估它的价值，也就是根据截止到目前的token序列，预测到序列生成结束后，这个问答序列它的期望回报是多少，它的输出是通过一个value head，输入维度是token的hidden size，输出维度是1，和reward模型不同的是，他需要对每个token都输出，截至到当前token期望的回报是多少，每个输出的token都共享这个value head 的权重。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624210531305.png" alt="image-20250624210531305" loading="lazy" decoding="async" /></p>
+<p>这四个模型除了各自最后一层的head不同，底层都是大模型，如果训练时同时加载四个大模型，显存占用太大了，LORA训练并不改变原始大模型权重，每个lora模型都可以称为原始大模型的一个adapter，这里可以通过只加载一个大模型，多个adapter的技术，大大减少训练时对显存的占用，并且可以将训练的模型和状态价值模型合并，共用一套adapter的lora参数，它同时有两个头，分别是lm head和value head，通过这样的精简，就达到只需要在显存中加载一个大模型和两个lora参数的adapter来训练ppo算法，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624210725031.png" alt="image-20250624210725031" loading="lazy" decoding="async" /></p>
+<p>对于大模型输出的每一步而言，它的state就是截至到目前token的序列，action就是接下来输出的token，大模型就是策略函数，根据当前的state，也就是截止到当前的token序列做出action，也就是输出下一个token，但是reward模型只针对完整输出给一个得分，并不是每一个token都会给一个得分，所以score只是给最后一个token，其他所有token的score都为零，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624215806589.png" alt="image-20250624215806589" loading="lazy" decoding="async" /></p>
+<p>之前强化学习时讲过，reward是可以自己设定的，怎么计算每一个token的reward呢？我们给每一个token都增加一个奖惩项，让它输出的概率分布和基准模型之间的kl散度相关，针对每个当前token大模型通过lm head会输出字典里每个token作为输出的概率，在同样的state下，训练模型输出的action的概率分布，如果和基准模型概率分布不一致，就会收到惩罚，分布越不一致，惩罚越大，这里有调整系数，我们设置为-0.2，所以训练模型做出每一个action，也就是输出每一个token的reward，就等于它输出的概率分布相对于基准模型输出的概率分布的kl散度乘以负的0.2，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624215853728.png" alt="image-20250624215853728" loading="lazy" decoding="async" /></p>
+<p>再加上score的值，即为每个token的reward。然后我们还要用状态价值模型预测每个token的状态价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mrow></math></span>。</p>
+<p>接下来看一下GAE优势函数怎么计算</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><msubsup><mi>δ</mi><mi>t</mi><mi>v</mi></msubsup><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mo>*</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>b</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>∞</mi></mrow></msubsup><mo stretchy="false">(</mo><mi>γ</mi><mi>λ</mi><msup><mo stretchy="false">)</mo><mi>b</mi></msup><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mi>b</mi></mrow><mi>v</mi></msubsup></mtd></mtr></mtable></mrow></math>
+</div>
+<p>这是我们之前讲的GAE的计算公式，他还有一种迭代表达方式</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>A</mi><mi>θ</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mi>δ</mi><mrow><mi>t</mi></mrow><mi>v</mi></msubsup><mo>+</mo><mi>γ</mi><mi>λ</mi><msubsup><mi>A</mi><mi>θ</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>当前步的GAE等于当前步的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>δ</mi></mrow></math></span>+（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>γ</mi><mi>λ</mi></mrow></math></span>乘以下一步的GAE），这种迭代表达方式和上面公式完全等价，但是更适合编程实现，下面是huggingface trl库里计算GAE优势函数的代码</p>
+<pre><code class="syntax" data-language="python">	<span class="c1">#在生成序列中从后往前计算</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">gen_len</span><span class="p">)):</span>
+        <span class="n">nextvalues</span><span class="o">=</span><span class="n">values</span><span class="p">[:,</span> <span class="n">t</span><span class="o">+</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="n">gen_len</span> <span class="o">-</span><span class="mi">1</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="c1"># 计算每一步的delta</span>
+        <span class="n">delta</span> <span class="o">=</span> <span class="n">rewards</span><span class="p">[:,</span> <span class="n">t</span><span class="p">]</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">gamma</span> <span class="o">*</span> <span class="n">nextvalues</span> <span class="o">-</span> <span class="n">values</span><span class="p">[:,</span> <span class="n">t</span><span class="p">]</span>
+        <span class="c1">#计算当前步的优势函数=当前步delta+gamma*lam*下一步的GAE</span>
+        <span class="n">lastgaelam</span> <span class="o">=</span> <span class="n">delta</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">gamma</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">lam</span> <span class="o">*</span> <span class="n">lastgaelam</span>
+        <span class="n">advantages_reversed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">lastgaelam</span><span class="p">)</span>
+       <span class="n">advantages</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">advantage_reversed</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</code></pre>
+<p>可以看到它是从后向前计算每一步的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>δ</mi></mrow></math></span>，然后计算当前步的优势函数，等于当前步的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>δ</mi></mrow></math></span>加上（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>γ</mi></mrow></math></span>*<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>λ</mi></mrow></math></span>*下一步的GAE），</p>
+<h3 id="状态价值loss">状态价值loss</h3>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624222413288.png" alt="image-20250624222413288" loading="lazy" decoding="async" /></p>
+<p>要知道我们现在在同时训练两个模型，一个是做文本输出的大模型，一个是输出每个token的状态价值的模型，首先看状态价值网络的loss，要计算状态价值网络的loss，首先要知道状态价值的label是什么，生成每个token状态价值的label有三种方式</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>蒙</mi><mi>特</mi><mi>卡</mi><mi>洛</mi><mi>法</mi><mi>：</mi><msub><mi>V</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>+</mo><msup><mi>γ</mi><mrow><mi>T</mi><mo>−</mo><mi>t</mi></mrow></msup><msub><mi>r</mi><mrow><mi>T</mi></mrow></msub><mi>方</mi><mi>差</mi><mi>太</mi><mi>大</mi></mtd></mtr></mtable></mrow></math>
+</div>
+<p>蒙特卡洛法认为整个问答序列是一次随机采样，然后统计当前token后面序列的reward的衰减累计值作为label，因为这个序列是一次采样得到的，所以方差很大。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>时</mi><mi>序</mi><mi>差</mi><mi>分</mi><mi>法</mi><mi>：</mi><msub><mi>V</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mi>V</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mi>偏</mi><mi>差</mi><mi>太</mi><mi>大</mi></mtd></mtr></mtable></mrow></math>
+</div>
+<p>时序差分法只采样一步，当前步状态的价值函数，等于采样一步得到的reward，加上衰减因子乘以下一步的状态价值，因为增加了一部分采样的事实部分，所以它可以提供有监督学习的信号，采样一步的好处是减少了label的方差，但是依赖于当前价值网络的估计，会带来大的偏差。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>广</mi><mi>义</mi><mi>优</mi><mi>势</mi><mi>法</mi><mi>：</mi><msub><mi>V</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>l</mi><mi>e</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msubsup><mi>A</mi><mrow><mi>t</mi></mrow><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo>+</mo><mi>V</mi><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mi>平</mi><mi>衡</mi><mi>方</mi><mi>差</mi><mi>和</mi><mi>偏</mi><mi>差</mi></mrow></math>
+</div>
+<p>广义优势法，就是之前ppo算法中讲到的GAE函数加上当前步的状态价值估计值，GAE优势函数表示每一步状态做出当前动作的期望回报，减去当前状态的期望回报（从本质上来说指的是当前步输出这个token后能够让训练分布和基准分布变小多少，而整体score变大多少），所以GAE加上当前步的状态价值估计值，就等于<strong>当前步采样当前动作的期望回报</strong>，因为GAE计算当前动作的期望回报时，考虑了一步采样，两步采样到多步采样，所以平衡了方差和偏差，huggingface trl库里对于状态价值网络的label值的计算，就采用广义优势法，具体代码实现：</p>
+<pre><code class="syntax" data-language="python"><span class="n">returns</span> <span class="o">=</span> <span class="n">advantages</span> <span class="o">+</span> <span class="n">values</span><span class="c1">#首先计算每一步的期望回报等于advantages加上状态价值，用它作为每一步状态价值的label</span>
+<span class="n">vpredclipped</span> <span class="o">=</span> <span class="n">clip_by_value</span><span class="p">(</span>
+    <span class="n">vpreds</span><span class="p">,</span>
+    <span class="n">values</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cliprange_value</span><span class="p">,</span>
+    <span class="n">values</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cliprange_value</span>
+<span class="p">)</span>
+
+<span class="n">vf_losses1</span> <span class="o">=</span> <span class="p">(</span> <span class="n">vpreds</span> <span class="o">-</span> <span class="n">returns</span> <span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="c1">#状态价值网络的预测值与label之间误差的平方</span>
+<span class="n">vf_losses2</span> <span class="o">=</span> <span class="p">(</span> <span class="n">vpredclipped</span> <span class="o">-</span> <span class="n">returns</span> <span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+<span class="n">vf_loss</span><span class="o">=</span><span class="mf">0.5</span><span class="o">*</span><span class="n">masked_mean</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">vf_losses1</span><span class="p">,</span><span class="n">vf_losses2</span><span class="p">),</span><span class="n">mask</span><span class="p">)</span>
+</code></pre>
+<p>为了让训练稳定，引入了一个clip值，就是预测状态价值不能和重要性采样网络预测的状态价值变化太大，变动必须在一个范围内，超过这个范围就截断，然后计算出vs loss i的值，最终状态价值网络里的loss就是loss1和loss2里按位取最大，计算均值，再乘以0.5，这是为了求导时和平方项的2约掉，</p>
+<h3 id="ppo的loss">ppo的loss</h3>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>p</mi><mi>p</mi><mi>o</mi></mrow></msub><mo>=</mo><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mrow><msub><mi>T</mi><mi>n</mi></msub></mrow></munderover><msubsup><mi>A</mi><mrow><msup><mi>θ</mi><mi>`</mi></msup></mrow><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo>,</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo><mfrac><mrow><msub><mi>P</mi><mrow><mi>θ</mi></mrow></msub><mo stretchy="false">(</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">|</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo></mrow><mrow><msub><mi>P</mi><mrow><msup><mi>θ</mi><mi>`</mi></msup></mrow></msub><mo stretchy="false">(</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">|</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo></mrow></mfrac><mo>+</mo><mi>β</mi><mi>K</mi><mi>L</mi><mo stretchy="false">(</mo><msub><mi>P</mi><mrow><mi>θ</mi></mrow></msub><mo>,</mo><msub><mi>P</mi><mrow><msup><mi>θ</mi><mi>`</mi></msup></mrow></msub><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>这是ppo算法的loss公式，但是实际代码实现中有两点不同，</p>
+<p>1.进行重要性采样的模型可以和参考模型不一样</p>
+<p>2.KL散度已经再reward中体现，已经通过reward进入了loss函数，所以可以去掉loss函数中最后关于KL的项</p>
+<p>最终代码中的ppo loss的公式如下</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mi>o</mi><mi>s</mi><msub><mi>s</mi><mrow><mi>p</mi><mi>p</mi><mi>o</mi></mrow></msub><mo>=</mo><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mrow><msub><mi>T</mi><mi>n</mi></msub></mrow></munderover><msubsup><mi>A</mi><mrow><mstyle mathcolor="orange"><msup><mi>θ</mi><mrow><mi>`</mi><mi>`</mi></mrow></msup></mstyle></mrow><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo>,</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo><mfrac><mrow><msub><mi>P</mi><mrow><mi>θ</mi></mrow></msub><mo stretchy="false">(</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">|</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo></mrow><mrow><msub><mi>P</mi><mrow><mstyle mathcolor="orange"><msup><mi>θ</mi><mrow><mi>`</mi><mi>`</mi></mrow></msup></mstyle></mrow></msub><mo stretchy="false">(</mo><msubsup><mi>a</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">|</mo><msubsup><mi>s</mi><mrow><mi>n</mi></mrow><mrow><mi>t</mi></mrow></msubsup><mo stretchy="false">)</mo></mrow></mfrac></mrow></math>
+</div>
+<p>这里需要注意以下几个网络，</p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>θ</mi></mrow></math></span>表示我们正在训练的网络模型，</p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>θ</mi><mrow><mi>`</mi></mrow></msup></mrow></math></span>是我们的基准模型，训练模型输出的概率分布不能和基准模型输出的概率分布相差太大，</p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mstyle mathcolor="orange"><msup><mi>θ</mi><mrow><mi>`</mi><mi>`</mi></mrow></msup></mstyle></mrow></mrow></math></span>是重要性采样的模型，在训练过程中逐步更新，始终保持和训练模型相差不大，这样才能更有效的训练我们的模型，之前在ppo中讲过重要性采样模型不能和训练模型相差太大，否则训练网络就没什么可以学习的，</p>
+<p>最后看一下ppo loss的实现，</p>
+<pre><code class="syntax" data-language="python"><span class="c1">#首先计算训练网络与重要性采样网络输出概率的比值</span>
+<span class="n">ratio</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">logprobs</span><span class="o">-</span><span class="n">old_logprobs</span><span class="p">)</span>
+
+<span class="c1">#然后乘以负的优势值，这就是ppo loss的值</span>
+<span class="n">pg_losses</span><span class="o">=-</span><span class="n">advantages</span><span class="o">*</span><span class="n">ratio</span>
+<span class="c1">#为了训练稳定，训练网络和重要性采样网络输出的概率比值不能相差太大，否则进行裁剪，作为pg_losses2</span>
+<span class="n">pg_losses2</span><span class="o">=-</span><span class="n">advantages</span><span class="o">*</span><span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span><span class="mf">1.0</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">cliprange</span><span class="p">,</span><span class="mf">1.0</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cliprange</span><span class="p">)</span>
+
+<span class="c1">#最后取pg_losses，po_losses2的最大值，计算均值作为最后的ppo loss</span>
+<span class="n">pg_loss</span><span class="o">=</span><span class="n">masked_mead</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">pg_losses</span><span class="p">,</span><span class="n">po_losses2</span><span class="p">),</span><span class="n">mask</span><span class="p">)</span>
+
+<span class="n">loss</span><span class="o">=</span><span class="n">pg_loss</span><span class="o">+</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">vf_coef</span><span class="o">*</span><span class="n">vf_loss</span><span class="c1">#总的loss包含ppo loss和state value的loss</span>
+</code></pre>
+<h3 id="ppo训练循环">ppo训练循环</h3>
+<pre><code class="syntax" data-language="python"><span class="c1">#从prompt数据集中取出一个batch的prompt数据</span>
+<span class="k">for</span> <span class="n">batch_prompt</span> <span class="ow">in</span> <span class="n">prompt_dataset</span><span class="p">:</span>
+    <span class="c1">#利用重要性采样网络，也就是当前训练网络进行回答的生成</span>
+    <span class="n">batch_response</span><span class="o">=</span><span class="n">active_model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">batch_prompt</span><span class="p">)</span>
+    <span class="c1">#把问题和回答进行合并生成训练文本</span>
+    <span class="n">batch_data</span><span class="o">=</span><span class="n">concat</span><span class="p">(</span><span class="n">batch_prompt</span><span class="p">,</span><span class="n">batch_response</span><span class="p">)</span>
+    <span class="c1">#利用reward模型对训练文本进行打分</span>
+    <span class="n">batch_scores</span><span class="o">=</span><span class="n">reward_model</span><span class="p">(</span><span class="n">batch_data</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#用重要性采样网络计算针对整个字典所有token的概率分布batch_all_probs，和作为输出token的概率batch_probs，以及每个token的状态价值batch_all_values</span>
+    <span class="n">batch_all_probs</span><span class="p">,</span><span class="n">batch_probs</span><span class="p">,</span><span class="n">batch_all_values</span><span class="p">,</span><span class="o">=</span><span class="n">active_model</span><span class="o">.</span><span class="n">forward_pass</span><span class="p">(</span><span class="n">batch_data</span><span class="p">)</span>
+    <span class="c1">#同样计算基准模型的ref_all_probs，ref_probs，ref_all_values</span>
+    <span class="n">ref_all_probs</span><span class="p">,</span><span class="n">ref_probs</span><span class="p">,</span><span class="n">ref_all_values</span><span class="o">=</span><span class="n">ref_model</span><span class="o">.</span><span class="n">forward_pass</span><span class="p">(</span><span class="n">batch_data</span><span class="p">)</span>
+    <span class="c1">#计算kl散度</span>
+    <span class="n">kls</span><span class="o">=</span><span class="n">compute_KL</span><span class="p">(</span><span class="n">batch_all_probs</span><span class="p">,</span><span class="n">ref_all_probs</span><span class="p">)</span>
+    <span class="n">rewards</span><span class="o">=</span><span class="n">compute_rewards</span><span class="p">(</span><span class="n">batch_scores</span><span class="p">,</span><span class="n">kls</span><span class="p">)</span>
+    <span class="n">advantages</span><span class="o">=</span><span class="n">compute_advantages</span><span class="p">(</span><span class="n">batch_all_values</span><span class="p">,</span><span class="n">rewards</span><span class="p">)</span>
+    <span class="c1">#return的值等于advantages加上重要性采样网络输出的状态价值</span>
+    <span class="n">returns</span><span class="o">=</span><span class="n">advantages</span><span class="o">+</span><span class="n">batch_all_values</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#对于一个batch的数据要训练epoch次</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">epoch</span><span class="p">):</span>
+        <span class="c1">#每次训练都用训练网络生成的active_all_probs，active_probs，active_all_values</span>
+        <span class="n">active_all_probs</span><span class="p">,</span><span class="n">active_probs</span><span class="p">,</span><span class="n">active_all_values</span><span class="o">=</span><span class="n">active_model</span><span class="o">.</span><span class="n">forward_pass</span><span class="p">(</span><span class="n">batch_data</span><span class="p">)</span>
+        <span class="c1">#计算状态价值网络的loss</span>
+        <span class="n">loss_state_value</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">returns</span><span class="o">-</span><span class="n">active_all_values</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="c1">#计算训练网络和重要性采样网络在每个token的概率比值</span>
+        <span class="n">ratio</span><span class="o">=</span><span class="n">active_probs</span><span class="o">/</span><span class="n">batch_probs</span>
+        <span class="c1">#比值乘以负的advantages 就是ppo loss</span>
+        <span class="n">loss_ppo</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="o">-</span><span class="n">advantages</span><span class="o">*</span><span class="n">ratio</span><span class="p">)</span>
+        <span class="c1">#最终loss就是状态价值网络的loss+ppo loss</span>
+        <span class="n">loss</span><span class="o">=</span><span class="n">loss_ppo</span><span class="o">+</span><span class="n">value_loss_rate</span><span class="o">*</span><span class="n">loss_state_value</span>
+        <span class="c1">#进行反向传播</span>
+        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+</code></pre>
+<p>为了伪代码看起来简单，这里对loss部分进行了简化，首先从prompt数据集中，取出一个batch的prompt数据，然后利用重要性采样网络，也就是当前训练网络进行回答的生成，接着把问题和回答合并，生成训练文本，利用reward模型对训练文本进行打分，接着用重要性采样网络计算针对每个token输出的，针对整个字典所有token的概率分布all probs，还有作为输出token的概率probs以及每个token的状态价值，然后同样计算基准模型的all probs，probs，all values，接着计算kl散度，reward，advantage，returns，returns的值等于advantage的值加上重要性采样网络输出的状态价值，下面可以看到对于一个batch的数据，要训练epoch次，每次训练都用训练网络生成all probs，probs，all value，然后计算状态价值网络的loss，接着计算训练网络和重要性采样网络在每个token的概率比值，比值乘以负的advantage就是ppo loss，最终的loss是状态价值网络的loss，加上ppo的loss进行方向传播，更新参数，然后进入下一个batch数据的序列，</p>
+<p>可以看到batch数据是外循环，训练epoch次是内循环，每次用当前训练的模型作为重要性采样的模型，计算advantage，然后利用这个advantage训练epoch次模型。</p>
+<h2 id="如何利用trl库里的ppo-trainer来训练">如何利用trl库里的ppo trainer来训练：</h2>
+<p>首先看一下训练数据</p>
+<pre><code class="syntax" data-language="json"><span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;请给出保持健康的三个方法。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;三原色是什么？&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;请描述原子的结构。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;如何减少空气污染？&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;描述一次你不得不做出困难决定的经历。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;天空为什么是蓝色的？&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;解释为什么4/16等同于1/4？&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;写一个关于主人公必须做出重要职业决定的第三人称叙述的短故事。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;请渲染一座房子的三维模型。&quot;</span><span class="p">}</span>
+<span class="p">{</span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;朱利叶斯·凯撒是如何死亡的？&quot;</span><span class="p">}</span>
+</code></pre>
+<p>训练数据只需要query即可，不需要回答，回答部分是训练时生成的</p>
+<pre><code class="syntax" data-language="python"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">peft</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoraConfig</span><span class="p">,</span> <span class="n">TaskType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoTokenizer</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">trl</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLMWithValueHead</span><span class="p">,</span> <span class="n">PPOConfig</span><span class="p">,</span> <span class="n">PPOTrainer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="n">model_path</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">&#39;D:\work\models\Meta-Llama-3.1-8B-Instruct&#39;</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_path</span><span class="p">,</span> <span class="n">use_fast</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">padding_side</span> <span class="o">=</span> <span class="s2">&quot;right&quot;</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">eos_token</span>
+<span class="c1">#定义量化参数</span>
+<span class="n">bnb_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
+    <span class="n">load_in_4bit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_use_double_quant</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s2">&quot;nf4&quot;</span><span class="p">,</span>
+    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bfloat16</span>
+<span class="p">)</span>
+<span class="c1">#定义lora参数，lora参数任务类型为CAUSAL_LM</span>
+<span class="n">peft_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span>
+    <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+    <span class="n">target_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;q_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;v_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;k_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;o_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;gate_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;down_proj&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;up_proj&quot;</span>
+                    <span class="p">],</span>
+    <span class="n">task_type</span><span class="o">=</span><span class="n">TaskType</span><span class="o">.</span><span class="n">CAUSAL_LM</span><span class="p">,</span>
+    <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+    <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span>
+<span class="p">)</span>
+
+<span class="c1">#模型类型位AutoModelForCausalLMWithValueHead</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLMWithValueHead</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_path</span><span class="p">,</span><span class="c1">#指定模型路径，会用路径指定的模型生成基准模型</span>
+                                                          <span class="n">reward_adapter</span><span class="o">=</span><span class="s2">&quot;./reward_model&quot;</span><span class="p">,</span><span class="c1">#指定reward adapter，它会共享基准模型的权重，生成reward模型</span>
+                                                          <span class="n">peft_config</span><span class="o">=</span><span class="n">peft_config</span><span class="p">,</span><span class="c1">#peft config，会根据peft config，然后基于基准模型生成一个训练模型和状态价值模型合并的模型</span>
+                                                          <span class="n">quantization_config</span><span class="o">=</span><span class="n">bnb_config</span><span class="c1">#最后还有量化参数</span>
+                                                          <span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">&quot;cuda&quot;</span><span class="p">)</span>
+
+<span class="c1">#加载数据，对数据进行tokenizer处理</span>
+<span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;./data/queries.json&quot;</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
+<span class="n">queries_dataset</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_list</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">collator</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="n">queries</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+        <span class="n">queries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">&quot;query&quot;</span><span class="p">],</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">&quot;pt&quot;</span><span class="p">)[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">squeeze</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">&quot;cuda&quot;</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">queries</span>
+
+<span class="c1">#生成ppo config，这里可以指定kl的计算方式，epochs，batch_size</span>
+<span class="n">ppo_config</span> <span class="o">=</span> <span class="n">PPOConfig</span><span class="p">(</span><span class="n">kl_penalty</span><span class="o">=</span><span class="s2">&quot;full&quot;</span><span class="p">,</span> <span class="n">ppo_epochs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">mini_batch_size</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="c1">#定义一个ppo trainer，需要指定ppoconfig，训练的模型，参考模型也就是基准模型，如果不指定而且model为PEFT模型，它会自动取PEFT模型的基准模型作为PPO的基准模型</span>
+<span class="n">ppo_trainer</span> <span class="o">=</span> <span class="n">PPOTrainer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">ppo_config</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">ref_model</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tokenizer</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="n">queries_dataset</span><span class="p">,</span>
+                         <span class="n">data_collator</span><span class="o">=</span><span class="n">collator</span><span class="p">)</span>
+<span class="c1">#定义大模型的生成参数，因为我们训练时要在所有的概率空间进行采样，所以不设置topk</span>
+<span class="n">generation_kwargs</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;min_length&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+    <span class="s2">&quot;top_k&quot;</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>	<span class="c1">#因为我们训练时要在所有的概率空间进行采样，所以不设置topk</span>
+    <span class="s2">&quot;top_p&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>	<span class="c1">#topk必须为1</span>
+    <span class="s2">&quot;do_sample&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span><span class="c1">#do_sample为True</span>
+    <span class="s2">&quot;pad_token_id&quot;</span><span class="p">:</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">pad_token_id</span><span class="p">,</span>
+    <span class="s2">&quot;max_new_tokens&quot;</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1">#进入训练</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">ppo_trainer</span><span class="o">.</span><span class="n">dataloader</span><span class="p">:</span>
+    <span class="c1">#取一个batch的数据，batch数据里只有问题没有回答</span>
+    <span class="n">query_tensors</span> <span class="o">=</span> <span class="n">batch</span>
+
+    <span class="c1">#用ppo trainer来生成回答</span>
+    <span class="n">response_tensors</span> <span class="o">=</span> <span class="n">ppo_trainer</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+        <span class="n">query_tensors</span><span class="p">,</span> <span class="n">return_prompt</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="o">**</span><span class="n">generation_kwargs</span><span class="p">)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">query</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">query_tensors</span><span class="p">,</span> <span class="n">response_tensors</span><span class="p">):</span>
+        <span class="n">input_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">query</span><span class="p">,</span> <span class="n">response</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">input_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="n">input_ids</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="c1">#用reward模型对回答进行打分</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="n">ppo_trainer</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">compute_reward_score</span><span class="p">(</span><span class="n">input_ids</span><span class="o">=</span><span class="n">input_ids</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">score</span><span class="p">)</span>
+    <span class="c1">#最重要的是要用ppo trainer的step方法传入问题、回答、得分即可</span>
+    <span class="n">stats</span> <span class="o">=</span> <span class="n">ppo_trainer</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">query_tensors</span><span class="p">,</span> <span class="n">response_tensors</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<span class="n">ppo_trainer</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="s2">&quot;./rl_model&quot;</span><span class="p">)</span>
+</code></pre>
+<p>首先还是定义量化参数，lora参数，任务类型为casulm，模型类型位AutoModelForCausalLMWithValueHead，它的构造函数里需要指定模型路径，会用路径指定的模型生成基准模型，另外指定reward adapter，它会共享基准模型的权重，生成reward模型，还有peft config，会根据peft config，然后基于基准模型生成一个训练模型和状态价值模型合并的模型，最后还有量化参数，接下来加载数据，对数据进行tokenizer处理，生成ppo config，这里可以指定kl的计算方式，这里指定为for，也就是标准的kl散度的计算方式，指定ppo训练的epoch以及batch size，接下来定义一个ppo trainer，需要指定ppo config，训练的模型，参考模型也就是我们说的基准模型，如果不指定，而且model为peft模型，它会自动取peft模型的基准模型作为ppo的基准模型，</p>
+<p>接下来指定大模型的生成参数，这里的参数设置也很重要，因为我们训练时要在所有的概率空间进行采样，所以不设置top k，并且top p必须为1，dosample为true，然后进入训练，首先取一个batch的数据，batch数据里只有问题没有回答，用ppo trainer来生成回答，接着用reward模型对问答进行打分，最重要的一步，要用ppo trainer的step方法传入问题、回答、得分即可。</p>
+<h2 id="模型组成-ppo算法涉及四个关键模型">模型组成 PPO算法涉及四个关键模型：</h2>
+<ol>
+<li>
+<p><strong>Reward Model</strong> - 在进行PPO tuning之前就预训练好的独立binary classifier，用于评估response质量。它用来对同一query的两个response进行比较，仅在序列末尾输出标量分数（logit）。</p>
+</li>
+<li>
+<p><strong>Reference Model</strong> - 冻结的SFT模型副本，作为KL散度计算的基准。在整个PPO训练过程中唯一的作用是计算当前policy model生成token与自己的参考分布的KL散度，防止策略过度偏离原始SFT表现。这个KL散度后续会与Reward model的输出整合为per token reward。</p>
+</li>
+<li>
+<p><strong>Policy Model (Actor)</strong> - 生成response的主体模型，通过PPO迭代优化。 - 在训练中涉及两个版本： - <strong>Old Policy</strong>：采样阶段生成response的固定版本（重要性采样基准）。 - <strong>New Policy</strong>：参数更新的目标模型。</p>
+</li>
+<li>
+<p><strong>Value Model (Critic)</strong> - 估计状态价值（未来奖励的期望），辅助优势函数GAE的计算。 - 同样分Old（采样阶段）和New（更新阶段）版本。</p>
+<h4 id="2-训练流程-ppo采用两阶段循环更新策略-参考图1的伪代码和图2的dataflow示意图-这既是说up在17分钟左右提到的训练模型就是阶段二在第二个嵌套的for-loop中不断更新的policy和value-model而重要性采样模型theta指的是每一次完成阶段二的for-loop后回到第一个for-loop参与计算各个中间量的old-policy和old-value-model">2. 训练流程 PPO采用两阶段循环更新策略： （参考图1的伪代码和图2的dataflow示意图） 这既是说UP在17分钟左右提到的“训练模型”就是阶段二，在第二个嵌套的for loop中不断更新的policy和value model。而重要性采样模型theta''指的是每一次完成阶段二的for loop后，回到第一个for loop，参与计算各个中间量的old policy和old value model。</h4>
+</li>
+</ol>
+<h2 id="训练流程-ppo采用两阶段循环更新策略">训练流程 PPO采用两阶段循环更新策略：</h2>
+<p>（参考图1的伪代码和图2的dataflow示意图） 这既是说UP在17分钟左右提到的“训练模型”就是阶段二，在第二个嵌套的for loop中不断更新的policy和value model。而重要性采样模型theta''指的是每一次完成阶段二的for loop后，回到第一个for loop，参与计算各个中间量的old policy和old value model。</p>
+<pre><code class="syntax" data-language="python"><span class="c1"># 阶段一：数据采样与目标计算</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">dataset</span><span class="p">:</span>
+    <span class="c1"># 1.生成响应</span>
+    <span class="n">responses</span><span class="o">=</span><span class="n">old_policy_model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">batch_queries</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 2.计算kl散度</span>
+    <span class="n">kl_div</span><span class="o">=</span><span class="n">per_token_kl</span><span class="p">(</span><span class="n">old_policy_logits</span><span class="p">,</span><span class="n">reference_model_logits</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 3.计算per token reward</span>
+    <span class="n">rewards</span><span class="o">=</span><span class="n">reward_model</span><span class="p">(</span><span class="n">responses</span><span class="p">)</span><span class="o">-</span><span class="n">kl_penalty</span><span class="o">*</span><span class="n">kl_div</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 4.价值估计与优势计算</span>
+    <span class="n">values</span><span class="o">=</span><span class="n">old_value_model</span><span class="p">(</span><span class="n">response</span><span class="p">)</span><span class="c1">#旧价值网络预测价值</span>
+    <span class="n">advantages</span><span class="o">=</span><span class="n">GAE</span><span class="p">(</span><span class="n">values</span><span class="p">,</span><span class="n">rewards</span><span class="p">)</span><span class="c1">#GAE优势估计</span>
+    <span class="n">returns</span><span class="o">=</span><span class="n">advantages</span><span class="o">+</span><span class="n">values</span><span class="c1">#价值目标，用于在下面的for loop中训练更新value model</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1"># 阶段二：重要性采样与参数更新</span>
+    <span class="c1">#注意这里是嵌套的循环</span>
+    <span class="k">for</span> <span class="n">mini_batch</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+        <span class="c1"># 1.计算重要性采样比率</span>
+        <span class="n">ratio</span><span class="o">=</span><span class="n">new_policy_prob</span><span class="o">/</span><span class="n">old_policy_prob</span> <span class="c1"># exp(log_prob_new - log_prob_old)</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+        <span class="c1"># 2.策略函数损失（裁剪优化）</span>
+        <span class="n">policy_loss</span><span class="o">=-</span><span class="nb">min</span><span class="p">(</span>
+            <span class="n">retio</span><span class="o">*</span><span class="n">advantages</span><span class="p">,</span>
+            <span class="n">clip</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span><span class="mi">1</span><span class="o">-</span><span class="n">e</span><span class="p">,</span><span class="mi">1</span><span class="o">+</span><span class="n">e</span><span class="p">)</span><span class="o">*</span><span class="n">advantages</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+        <span class="c1"># 3.价值网络损失</span>
+        <span class="n">value_loss</span><span class="o">=</span><span class="p">(</span><span class="n">new_value_model</span><span class="p">(</span><span class="n">responses</span><span class="p">)</span><span class="o">-</span><span class="n">returns</span><span class="p">)</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+        <span class="c1"># 4.总损失</span>
+        <span class="n">total_loss</span><span class="o">=</span><span class="n">policy_loss</span><span class="o">+</span><span class="n">value_loss</span><span class="o">*</span><span class="n">value_coef</span>
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+        <span class="c1"># 5.同步更新策略函数和价值模型</span>
+        <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">total_loss</span><span class="p">)</span>
+</code></pre>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/2fac377fb62cb5224cae00328ced265c205026.png" alt="img" loading="lazy" decoding="async" /></p>
+<p>首先我们需要训练一个奖励模型model_reward，它可以对一个序列进行打分，然后使用我们的基准模型model_refer对一个query生成序列response，为什么用model_refer生成的序列进行打分，因为我们用的是off policy，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624210725031.png" alt="image-20250624210725031" loading="lazy" decoding="async" /></p>
+<p>接着我们要用我们的model_train和model_refer输出序列的概率分布，使用model_reward输出整个序列的打分score，再使用打分score和model_train、model_refer输出概率分布的kl散度来计算输出序列每个token的即时reward值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mi>t</mi></msub></mrow></math></span></p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624215853728.png" alt="image-20250624215853728" loading="lazy" decoding="async" /></p>
+<p>使用状态价值模型model_value预测输出序列每个token的状态价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>，请记住<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>状态价值函数就是一个估计的t往后到结束每一步reward的衰减累加<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>R</mi><mi>t</mi><mi>n</mi></msubsup></mrow></math></span>，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250626000800430.png" alt="image-20250626000800430" loading="lazy" decoding="async" /></p>
+<p>此时使用每个token的reward值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mi>t</mi></msub></mrow></math></span>和预测状态价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>就可以计算每个token的优势价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>A</mi><mi>t</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup></mrow></math></span>，优势价值可以理解为token所创造的价值增量，</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mn>1</mn></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mo>*</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mn>2</mn></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><mo>*</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mn>3</mn></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>3</mn></msup><mo>*</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mn>4</mn></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>3</mn></msup><mo>*</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>+</mo><msup><mi>γ</mi><mi>T</mi></msup><mo>*</mo><msub><mi>r</mi><mrow><mi>T</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi></mrow></msub><mo stretchy="false">)</mo></mtd></mtr></mtable></mrow></math>
+</div>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><msubsup><mi>A</mi><mi>θ</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msubsup><mi>A</mi><mi>θ</mi><mn>1</mn></msubsup><mo>+</mo><mi>λ</mi><mo>*</mo><msubsup><mi>A</mi><mi>θ</mi><mn>2</mn></msubsup><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mo>*</mo><msubsup><mi>A</mi><mi>θ</mi><mn>3</mn></msubsup><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msubsup><mi>δ</mi><mrow><mi>t</mi></mrow><mi>v</mi></msubsup><mo>+</mo><mi>λ</mi><mo>*</mo><mo stretchy="false">(</mo><msubsup><mi>δ</mi><mi>t</mi><mi>v</mi></msubsup><mo>+</mo><mi>γ</mi><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>v</mi></msubsup><mo stretchy="false">)</mo><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mo>*</mo><mo stretchy="false">(</mo><msubsup><mi>δ</mi><mi>t</mi><mi>v</mi></msubsup><mo>+</mo><mi>γ</mi><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>v</mi></msubsup><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow><mi>v</mi></msubsup><mo stretchy="false">)</mo><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msubsup><mi>δ</mi><mrow><mi>t</mi></mrow><mi>v</mi></msubsup><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>λ</mi><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>+</mo><mi>γ</mi><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>v</mi></msubsup><mo>*</mo><mo stretchy="false">(</mo><mi>λ</mi><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msubsup><mi>δ</mi><mrow><mi>t</mi></mrow><mi>v</mi></msubsup><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>−</mo><mi>λ</mi></mrow></mfrac><mo>+</mo><mi>γ</mi><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>v</mi></msubsup><mfrac><mrow><mi>λ</mi></mrow><mrow><mn>1</mn><mo>−</mo><mi>λ</mi></mrow></mfrac><mo>+</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>b</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>∞</mi></mrow></msubsup><mo stretchy="false">(</mo><mi>γ</mi><mi>λ</mi><msup><mo stretchy="false">)</mo><mi>b</mi></msup><msubsup><mi>δ</mi><mrow><mi>t</mi><mo>+</mo><mi>b</mi></mrow><mi>v</mi></msubsup></mtd></mtr></mtable></mrow></math>
+</div>
+<p>根据每个token的优势价值，即可计算训练网络model_train的损失值loss_model_train，这个训练就是想让优势价值大的动作概率上升，优势价值小的动作概率下降</p>
+<p>但是我们还要用即时reward值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mi>t</mi></msub></mrow></math></span>来更新一下我们的状态价值模型model_value，因为我们需要让估计t往后到结束每一步reward的衰减累加<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>R</mi><mi>t</mi><mi>n</mi></msubsup></mrow></math></span>更加准确。</p>
+<p>首先我们用每个token的优势价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>A</mi><mi>t</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup></mrow></math></span>和预测状态价值<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>来计算每个token对应的真实状态价值标签<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi></mrow></msubsup></mrow></math></span>，使用<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi></mrow></msubsup></mrow></math></span>和<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>来更新状态价值模型model_value，注意一点，这里的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>l</mi><mi>o</mi><mi>s</mi><mi>s</mi><mo>=</mo><mn>1</mn><mo>/</mo><mn>2</mn><mo stretchy="false">(</mo><msubsup><mi>V</mi><mi>t</mi><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi></mrow></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math></span>不可以化简成<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>l</mi><mi>o</mi><mi>s</mi><mi>s</mi><mo>=</mo><mn>1</mn><mo>/</mo><mn>2</mn><mo stretchy="false">(</mo><msubsup><mi>A</mi><mi>t</mi><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math></span>，因为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mrow><mi>t</mi></mrow><mrow><mi>l</mi><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi></mrow></msubsup><mo>=</mo><msubsup><mi>A</mi><mrow><mi>t</mi></mrow><mrow><mi>G</mi><mi>A</mi><mi>E</mi></mrow></msubsup><mo>+</mo><msubsup><mi>V</mi><mrow><mi>t</mi></mrow><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>这里的值是常量，不会计算梯度，不会反向传播，而减去的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>V</mi><mi>t</mi><mrow><mi>p</mi><mi>r</mi><mi>e</mi><mi>d</mi><mi>i</mi><mi>c</mi><mi>t</mi></mrow></msubsup></mrow></math></span>是状态价值网络输出的X，要计算loss之后再反向传播的，所以不能直接化简。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/ppo/assets/image-20250624222413288.png" alt="image-20250624222413288" loading="lazy" decoding="async" /></p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

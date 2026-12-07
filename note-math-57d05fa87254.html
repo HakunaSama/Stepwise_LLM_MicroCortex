@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>分布式训练 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>分布式训练</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e8aeade7bb83e4b88ee5afb9e9bd90">训练与对齐</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#大模型分布式训练技术dpddpdeepspeedzero技术">大模型分布式训练技术DP、DDP、DeepSpeedZero技术</a></nav></details></nav></div></header><article class="prose"><h2 id="大模型分布式训练技术dpddpdeepspeedzero技术">大模型分布式训练技术DP、DDP、DeepSpeedZero技术</h2>
+<p>模型分布式训练有多种方式：数据并行、模型并行、张量并行等，其中数据并行适用范围最广，应用最多，所以我们只讨论数据并行的模型分布式训练的原理。</p>
+<p>分布式训练主要解决两个问题：</p>
+<p>1.可以利用多个gpu加快模型训练；</p>
+<p>2.模型太大，单张gpu显存不足以支持模型训练，所以需要分布式训练减少每个gpu的显存占用；</p>
+<p>我们先来复习一下单机单卡情况下的训练流程：</p>
+<p>首先从硬盘读取数据，cpu处理数据，将数据组成一个batch传入gpu进行网络前向传播，算出loss，然后进行后向传播，计算梯度，用梯度更新网络参数，完成一次训练。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703002040171.png" alt="image-20250703002040171" loading="lazy" decoding="async" /></p>
+<h3 id="dpdata-parallel">DP：Data Parallel</h3>
+<p>首先介绍一下pytorch中最早的数据并行多卡训练的框架——DP，它的运行模型是从硬盘读取数据，然后通过一个cpu进程将数据分成多份，给每个gpu一份，每个gpu独立进行网络的前向传播，后向传播，计算出各自的梯度，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703002217083.png" alt="image-20250703002217083" loading="lazy" decoding="async" /></p>
+<p>然后所有其他的gpu都将自己计算的梯度传递到gpu0上进行平均，gpu0用全局平均的梯度更新自己的网络参数，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703002601611.png" alt="image-20250703002601611" loading="lazy" decoding="async" /></p>
+<p>然后将更新后的参数广播到其他gpu上</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703002627095.png" alt="image-20250703002627095" loading="lazy" decoding="async" /></p>
+<p>在进行分布式训练时，最关键的任务是如何减少多卡之间的通信量，以提高训练效率，在分布式训练任务里，可能一半的训练时间，都是被多卡之间的通信占用。</p>
+<p>我们分析一下DP模式下每个进程的通信量，我们假设神经网络的参数量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>，gpu个数为N，</p>
+<p>对于gpu0来说：其他N-1个gpu都需要传入它们的梯度，所以传入梯度的通信量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ψ</mi></mrow></math></span>，同样gpu0需要将自己更新好的参数传递给所有其他N-1个gpu，所以传出的通信量也是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ψ</mi></mrow></math></span>，可以看到这两个通信量都是和gpu的个数相关的，也就是说总的gpu越多，gpu0的通信量积越大；</p>
+<p>对于其他gpu来说：它们都需要传递出自己的梯度，传出梯度的通信量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>，传入gpu0更新后的参数，传入梯度的通信量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>，所以对于其他gpu来说，不论总的gpu个数为多少，它们的通信量都不变。</p>
+<p>DP这种训练模式有两个问题：</p>
+<p>1.它是单进程多线程模型，受限于python的GIL，只能利用一个cpu核；</p>
+<p>2.gpu0负责收集梯度，更新参数，同步参数，通信计算压力太大，gpu0的通信量是和总的gpu个数线性相关的。</p>
+<h3 id="ddpdistributed-data-parallel">DDP：Distributed Data Parallel</h3>
+<p>这是一种替代DP的分布式训练框架，首先我们需要先学习一种集群通讯方式：Ring-AllReduce</p>
+<h4 id="all-reduce">All Reduce</h4>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703003742841.png" alt="image-20250703003742841" loading="lazy" decoding="async" /></p>
+<p>它把多个节点连接成一个环进行通讯，比如这里的gpu0，gpu1，gpu2，他们分别有a、b、c三个参数的梯度值，我们的目的是让每个gpu上都有三个参数的梯度值的和，比如对于参数a来说，我们希望通信结束后，让gpu0、gpu1、gpu2上都有a0+a1+a2。</p>
+<p>首先把gpu上的a0传给gpu1上的a1，并求和；gpu1上的b1传给gpu2上的b2，并求和；gpu2上的c2传给gpu上的c0，并求和；从而形成一个环，每个gpu都即在发送也在接受数据</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703004047446.png" alt="image-20250703004047446" loading="lazy" decoding="async" /></p>
+<p>这是第一次通讯后的结果</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703004229213.png" alt="image-20250703004229213" loading="lazy" decoding="async" /></p>
+<p>接着我们继续进行累加，将gpu0上的c0+c2传递给gpu1上的c1并求和；将gpu1上的a0+a1传递给gpu2上的a2并求和；将gpu2上的b1+b2传递给gpu0上的b0并求和；</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703004553283.png" alt="image-20250703004553283" loading="lazy" decoding="async" /></p>
+<p>这是第二次通信后的结果：</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703004617899.png" alt="image-20250703004617899" loading="lazy" decoding="async" /></p>
+<p>我们发现gpu0上已经有了参数b的所有梯度累计和b0+b1+b2了，同样gpu1上已经有了参数c的所有梯度累计和c0+c1+c2了，gpu2上有a参数的梯度和；这样我们就完成了ring all reduce的第一个阶段，第一个阶段叫做scatter reduce，scatter 意思是通过分发让每个节点有不同的值，reduce的意思是收集所有节点的值并进行计算，这里就是进行累加；</p>
+<h4 id="all-gather">All Gather</h4>
+<p>下一个通信阶段任务是将各个参数梯度求和值同步到其他gpu上，叫做all gather，</p>
+<p>首先gpu0把参数b的梯度和发送给gpu1，gpu1把参数c的梯度和发送给gpu2，gpu2把参数a的梯度和发送给gpu0；</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703005137713.png" alt="image-20250703005137713" loading="lazy" decoding="async" /></p>
+<p>接下来gpu0把参数a的梯度和发送给gpu1，gpu1把参数b的梯度和发送给gpu2，gpu2把参数c的梯度和发送给gpu0；</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703005302158.png" alt="image-20250703005302158" loading="lazy" decoding="async" /></p>
+<p>最终完成整个ring all reduce的通信过程：</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703005504104.png" alt="image-20250703005504104" loading="lazy" decoding="async" /></p>
+<p>每个gpu上都有了所有参数的梯度和，可以看到通过环形连接的ring all reduce里，每个gpu的负载都是一样的，并且同时进行发送和接受，可以最大限度利用每个显卡的上行和下行带宽，</p>
+<p>我们再回顾一下DP架构下的模式，它是单进程多线程的模式，只有gpu0需要优化其进行参数更新，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703005612559.png" alt="image-20250703005612559" loading="lazy" decoding="async" /></p>
+<p>而在DDP模式下是多进程的，每个进程为自己的gpu准备数据，并和其他gpu通信，每个进程用各自的数据进行神经网络的前向传播和后向传播，计算自己的梯度，因为数据不同，所以每个batch计算出来的梯度也不同，通过ring all reduce来同步多个gpu计算出来的梯度，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703005938325.png" alt="image-20250703005938325" loading="lazy" decoding="async" /></p>
+<p>同步后各个gpu的梯度就相同了，他们用各自的优化器来更新各自的神经网络，网络状态和优化器状态始终保持同步，然后进行下一个batch的训练，每个gpu计算各自的梯度——》同步梯度——》更新网络</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703010132102.png" alt="image-20250703010132102" loading="lazy" decoding="async" /></p>
+<p>DDP内部实现有一些细节可以深入了解以下，假设我们有三张显卡，首先是gpu0加载模型</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703010329281.png" alt="image-20250703010329281" loading="lazy" decoding="async" /></p>
+<p>它把模型同步到gpu1和gpu2上</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703010355694.png" alt="image-20250703010355694" loading="lazy" decoding="async" /></p>
+<p>按照神经网络参数定义的反序，把参数进行排列，也就是输出层排在最前面，输入层排在最后面，然后对每个参数注册一个监听器，这些监听器按照顺序放到一个一个桶里，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703010447457.png" alt="image-20250703010447457" loading="lazy" decoding="async" /></p>
+<p>为什么要对参数进行反序排列呢？因为反向传播计算梯度时，后面层的参数梯度先计算出来，前面层的参数梯度后计算出来，所以输出层的参数放在前面，输入层的参数放在后面，进行多卡传输最好是gpu在进行计算时同时进行传输，这样计算和传输的时间就重叠了，减少了整体的训练时间，先计算出来的梯度可以先进行同步，同时gpu还在计算其他梯度，但是每算出来一个梯度就进行同步，系统开销太大，所以就收集满一个桶，再进行同步，注册的监听器是为了让DDP框架知道哪个参数的梯度计算好了，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703010616948.png" alt="image-20250703010616948" loading="lazy" decoding="async" /></p>
+<p>当多个gpu开始进行训练后向传播时，梯度逐步算出，当多个gpu的同一个桶里面的梯度都计算完成后，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703011237160.png" alt="image-20250703011237160" loading="lazy" decoding="async" /></p>
+<p>这个桶就进行ring all reduce的同步梯度，同时gpu还在计算其他的梯度，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703011319237.png" alt="image-20250703011319237" loading="lazy" decoding="async" /></p>
+<p>最终当所有的桶都梯度同步了，每个gpu分别调用各自的优化器来更新网络</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703011456204.png" alt="image-20250703011456204" loading="lazy" decoding="async" /></p>
+<p>这时它们的优化器状态、神经网络参数都是同步的，然后就可以进行下一次的训练了。</p>
+<p>我们对DDP的通信量进行一下分析，同样参数量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>，gpu个数为N，</p>
+<p>之前我们说ring all reduce的时候是3个gpu同步3个梯度值，实际上我们是要把所有需要同步的参数<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>除以gpu个数N作为ring all reduce需要同步的一个块，所以每个块的大小的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac></mrow></math></span>；</p>
+<p>在scatter reduce阶段，每个通讯快需要传递N-1次，得到梯度之和，所以scatter reduce阶段，每个gpu发送和接受的通信量都是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span>，当N足够大时；</p>
+<p>同样在all gather阶段，聚合好的梯度块需要经过N-1步才能同步给所有的gpu，在这期间，所有的gpu发送和接受的通信量都是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span>，当N足够大时；</p>
+<p>可以看到DDP架构每个进程总的发送和接收的通信量都是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>ψ</mi></mrow></math></span>，和这个集群有多少gpu无关。</p>
+<p>上面的DDP，每个gpu里都要存储完整的神经网络优化器，在训练大模型时，由于gpu显存的限制，可能显存不够，接下来介绍DeepSpeed的Zero架构。</p>
+<h3 id="deepspeed-zero-1">DeepSpeed ZeRO-1</h3>
+<p>ZeRO：zero redundancy Optimizer 零冗余优化器，假设我们有3个gpu，有一份训练数据，数据并行将数据分块，每个gpu一块，如果按照DDP的架构混合精度训练，每个gpu里需要存储：</p>
+<p>FP16的网络参数+FP16的梯度；</p>
+<p>优化器需要存放FP32的梯度+为Adam优化器存储的FP32的一阶动量+二阶动量+FP32的参数也就是master weight；（这里不理解可以看之前的Adam优化器和混合精度训练章节）</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703013000014.png" alt="image-20250703013000014" loading="lazy" decoding="async" /></p>
+<p>可以看到对于每个gpu占用显存最大的就是优化器状态，而且在每个gpu中都存储了一份完全相同的优化器状态，产生了冗余，能不能让每个gpu只存储一部分的优化器状态呢？整个系统只有一份完整的优化器状态，消除冗余呢？这就是zero1的出发点，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703013418461.png" alt="image-20250703013418461" loading="lazy" decoding="async" /></p>
+<p>比如这里神经网络有9层，让gpu0存储前三层神经网络对应的优化器状态，负责前三层网络参数的更新；gpu1负责中间三层的优化器的状态，负责中间三层网络参数的更新；gpu2负责最后三层的优化器的状态，负责最后三层网络参数的更新；</p>
+<p>前向传播没有问题，因为每个gpu都存储着FP16的网络参数，在后向传播时，每个gpu都从后向前计算出每一层参数的梯度</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703013751701.png" alt="image-20250703013751701" loading="lazy" decoding="async" /></p>
+<p>gpu0和gpu1并不负责更新后面三层的参数，它们需要把自己计算的梯度发送给负责更新后面三层参数的gpu2，在它们发送梯度的同时，gpu仍然在继续计算其他层的梯度，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014151001.png" alt="image-20250703014151001" loading="lazy" decoding="async" /></p>
+<p>gpu2聚合三个gpu计算的最后三层的梯度，并算出梯度的平均值，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014307702.png" alt="image-20250703014307702" loading="lazy" decoding="async" /></p>
+<p>同理，gpu0和gpu2把它们计算出来的中间三层的梯度值发送给gpu1，gpu1汇总计算出梯度的均值</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014356635.png" alt="image-20250703014356635" loading="lazy" decoding="async" /></p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014545186.png" alt="image-20250703014545186" loading="lazy" decoding="async" /></p>
+<p>最后gpu1和gpu2把它们计算出来的前三层的梯度发送给gpu0，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014625967.png" alt="image-20250703014625967" loading="lazy" decoding="async" /></p>
+<p>gpu0负责汇总计算出梯度均值</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014658997.png" alt="image-20250703014658997" loading="lazy" decoding="async" /></p>
+<p>反向传播完毕后，每个gpu都拿到了自己优化器对应部分参数的梯度均值，然后将梯度均值转换为FP32，进行缩放（为什么要进行缩放，参考MicroCortex里的注释，为了防止下溢），然后更新优化器里的一阶和二阶动量，最后优化器更新FP32位的参数，接下来各自更新优化器对应的那部分FP16的网络参数，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703014924395.png" alt="image-20250703014924395" loading="lazy" decoding="async" /></p>
+<p>然后再把各自更新后的FP16的网络参数广播给其他gpu，这样就完成了一次训练。</p>
+<p>我们对deepspeed的zero1的通信量进行分析：</p>
+<p>对于每个gpu在梯度收集阶段，负责更新的部分的参数量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac></mrow></math></span>，每个gpu把计算的其他N-1个由别的gpu负责更新的部分需要发送出去，所以发送通信量为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span>，同样对于自己负责更新部分的参数梯度，需要接受其他N-1个gpu计算的梯度，所以接收的通信量也为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span>；</p>
+<p>在每个gpu更新完自己负责的那部分参数后，需要把更新后的参数广播给其他N-1个gpu，同样接收其他gpu发来的更新参数，发送和接受的量都是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span>；</p>
+<p>总的发送和接受通信量和标准的DDP一样，都是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>ψ</mi></mrow></math></span>，</p>
+<p>但是它大大减少了GPU的显存占用，但是却没有增加GPU之间的通信量，为什么呢？因为每个gpu都只把自己计算出来的梯度发送给负责更新的唯一的那一个gpu，而不是进行广播，这一部分减少了通信量，但是因为zero1对参数更新进行了划分，更新后对参数广播增加了通信量，但seepspeed的zero1总体的通信量和标准的DDP是一样的。</p>
+<h3 id="deepspeed-zero-2">DeepSpeed ZeRO-2</h3>
+<p>在DeepSpeed ZeRO-2中，把FP16的梯度也按照gpu进行了划分，动机也很简单，既然每个gpu只负责更新一部分参数，那么它只要保存这一部分的参数的梯度值就可以了，其他的梯度没有必要保存，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703020200982.png" alt="image-20250703020200982" loading="lazy" decoding="async" /></p>
+<p>我们看一下具体过程，后向传播时，gpu0和gpu1计算出最后一层的梯度，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703020316140.png" alt="image-20250703020316140" loading="lazy" decoding="async" /></p>
+<p>这些梯度以桶的形式发送给负责更新这部分参数的gpu2，然后gpu2保存最后汇总的平均梯度，而gpu0和gpu1就立刻释放掉这部分梯度占用的显存，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703020438312.png" alt="image-20250703020438312" loading="lazy" decoding="async" /></p>
+<p>以此类推，每计算一层的梯度，并把梯度发送给负责更新这部分参数的gpu，其他gpu立即释放这部分的显存占用，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703020549896.png" alt="image-20250703020549896" loading="lazy" decoding="async" /></p>
+<p>反向操作完成后，每个gpu都有了自己负责更新参数的汇总后的平均梯度，然后更新优化器状态，优化器更新参数，每个gpu再把自己更新后的参数，广播给其他gpu，这就是zero2。</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703020805098.png" alt="image-20250703020805098" loading="lazy" decoding="async" /></p>
+<p>它和zero1类似，只是每个gpu不再保存自己用不到的梯度，通信量也没有改变，显存占用继续减少。</p>
+<h4 id="deepspeed-zero3">deepspeed zero3</h4>
+<p>deepspeed zero3则是对参数也按照gpu进行划分，让参数在整个系统中也是零冗余，</p>
+<p><img src="images/notes/%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%AF%B9%E9%BD%90/distributed-training/assets/image-20250703021050516.png" alt="image-20250703021050516" loading="lazy" decoding="async" /></p>
+<p>但是对参数进行划分后，前向传播时遇到自己没有的参数怎么办呢？那就还是靠其他gpu来广播，</p>
+<p>比如gpu1和gpu2没有第一层的参数，那就从gpu0来广播，gpu1和gpu2计算完第一层后，立即丢弃这部分参数并不占用显存，其他类似，完成前向传播；后向传播计算梯度时仍然需要参数，那就再次广播一次，同样所有gpu在使用完不是自己负责的参数后，就立即丢弃来节省显存；对梯度和参数更新部分和zero2一样，</p>
+<p>DeepSpeed ZeRO3通信量：</p>
+<p>首先梯度收集部分不变，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mi>ψ</mi></mrow></math></span></p>
+<p>由于原来zeor1和zero2在前向传播前也是需要进行参数广播的，zero在此基础上只增加了后向传播时的参数广播，所以增加了一个<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ψ</mi></mrow></math></span>的通信传输，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>*</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mfrac><mrow><mi>ψ</mi></mrow><mrow><mi>N</mi></mrow></mfrac><mo>≈</mo><mn>2</mn><mi>ψ</mi></mrow></math></span></p>
+<p>总：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>3</mn><mi>ψ</mi></mrow></math></span></p>
+<p>是DDP的1.5倍</p>
+<p>一般实践中一般使用zero2，因为它在没有增加通信量的基础上大大减少了显存占用</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

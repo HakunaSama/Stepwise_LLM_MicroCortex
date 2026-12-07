@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>线性代数 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>线性代数</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e695b0e5ada6e4b88ee59fbae7a180">数学与基础</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/%E7%BA%BF%E6%80%A7%E4%BB%A3%E6%95%B0.md">GitHub 原稿</a></dd></div></dl></div></header><article class="prose"><p><strong>线性相关</strong>：如果一组向量里至少有一个向量可以表示为其他向量的线性组合，那么就称这一组向量线性相关。</p>
+<p>**基的定义：**向量空间的一组基是指张成该空间的一个线性无关的向量组；每个向量里的分量可以看成是对基里的向量的缩放，然后加和得到的向量，一般情况下默认是对标准基进行缩放和加和。</p>
+<p>线性代数中主要研究的是向量，以及对向量的操作，并且对于向量来说，基本的操作就只有两个数乘和向量加法，</p>
+<p><strong>线性变换：</strong></p>
+<p>可以将线性变换理解成对向量的一个函数，输入是一个向量，输出是一个向量，但是这个函数必须满足对数乘和向量加法的封闭性：</p>
+<p>加法的封闭性：对于任意两个向量u和v，线性变换T满足：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>u</mi><mo>+</mo><mi>v</mi><mo stretchy="false">)</mo><mo>=</mo><mi>T</mi><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo><mo>+</mo><mi>T</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></math></span>——对向量u和v先进行加法再进行线性变换T等于把向量u和v分别进行线性变换T后的结果相加；</p>
+<p>数乘封闭性：对于任意向量v和标量c，线性变换T满足：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>c</mi><mi>v</mi><mo stretchy="false">)</mo><mo>=</mo><mi>c</mi><mi>T</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></math></span>——对向量v先进行c倍的缩放再进行线性变换T等于先对向量v进行线性变换T，再进行c倍的缩放；</p>
+<p>为什么线性变换必须满足加法封闭性和数乘封闭性呢？</p>
+<p>首先因为向量的基本操作就两个：数乘和向量加法，如果映射前向量a，b，c，d有以下关系：</p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi></mrow></math></span></p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>=</mo><mn>0.4</mn><mi>d</mi></mrow></math></span></p>
+<p>a，b，c，d经过线性变换后得到a`，b`，c`，d`，我们希望以下关系还是成立：</p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>c</mi><mi>′</mi></msup><mo>=</mo><msup><mi>a</mi><mi>′</mi></msup><mo>+</mo><msup><mi>b</mi><mi>′</mi></msup></mrow></math></span></p>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>c</mi><mi>′</mi></msup><mo>=</mo><mn>0.4</mn><msup><mi>d</mi><mi>′</mi></msup></mrow></math></span></p>
+<p>加法封闭性和数乘封闭性就保证了这样性质的成立，保证了线性变换后向量之间的关系不发生变化。</p>
+<p>线性变换有两个非常好的性质：</p>
+<p>1.直线保持：线性变换前多个终点在一条线上的向量，经过线性变换后，这些向量的终点仍然在一条直线上；</p>
+<p>2.原点不变：线性变换后原点仍然在原点位置；</p>
+<p>通过线性变换可以把一个向量进行拉伸、旋转、翻转等，那如何用数字准确表述这种线性变换呢？</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705012746182.png" alt="image-20250705012746182" loading="lazy" decoding="async" /></p>
+<p>比如图中的向量a，b经过线性变换为a`，b`，线性变换的规则是：对于二维空间的向量，x坐标取负值，y坐标不变，也就是沿着y轴进行镜像。我们需要一个数学的方式描述这个线性变换。</p>
+<p>我们知道一个向量和基的关系，我们复习一下：</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705013031387.png" alt="image-20250705013031387" loading="lazy" decoding="async" /></p>
+<p>一个向量可以理解为用它的各个分量对标准基里的对应向量进行缩放，再将缩放后的基向量相加，我们只需要记录标准基里的向量(i,j)经过线性变换后的向量(i',j')，原始向量各个分量对于变换后的基向量的线性组合，就是对该向量进行同样的线性变换后的向量，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705013203042.png" alt="image-20250705013203042" loading="lazy" decoding="async" /></p>
+<p>我们举个例子，以上图沿y轴镜像的线性变换的例子来说，用这个变换规则来对二维向量空间的标准基向量i和j进行变换，i`就等于[-1,0]，j`就等于[0,1]，原始向量b为[2,1]，对b进行相同的线性变换时，只需要用b的分量对i`和j`进行缩放再相加就可以，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>b</mi><mi>`</mi></msup><mo>=</mo><mn>2</mn><mo>*</mo><msup><mi>i</mi><mi>`</mi></msup><mo>+</mo><mn>1</mn><mo>*</mo><msup><mi>j</mi><mi>`</mi></msup><mo>=</mo><mo>[</mo><mtable><mtr><mtd><mo>−</mo><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math></span>，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705013811034.png" alt="image-20250705013811034" loading="lazy" decoding="async" /></p>
+<p>也就是说只需要记录标准基进行线性变换后的基，就可以表示这个线性变换了，每一个线性变换都可以对应一个矩阵，也可以说原始向量是对标准基的缩放后进行的加和，现在我们要使用经过线性变换之后的基进行同样的缩放后进行加和，这就是线性变换的本质，</p>
+<p><strong>矩阵</strong></p>
+<p>矩阵就是对向量进行线性变换的函数，矩阵就是由经过线性变换的标准基构成的。</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705014138287.png" alt="image-20250705014138287" loading="lazy" decoding="async" /></p>
+<p>还是上面的以y轴为镜像的例子，我们把线性变换后的i'和j'放在一起就构成了一个矩阵A，这个矩阵就表示对一个向量按y轴进行镜像的线性变换，它对向量b的计算法则如下：</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705014454791.png" alt="image-20250705014454791" loading="lazy" decoding="async" /></p>
+<p>A乘以b就等于2倍的i'加上1倍的j'等于<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mtable><mtr><mtd><mo>−</mo><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math></span>，确实是原向量按照y轴进行镜像的结果，我们可以再定义逆时针旋转90度的线性变换来试一下，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705014730480.png" alt="image-20250705014730480" loading="lazy" decoding="async" /></p>
+<p>向量i逆时针旋转90度后变成i'，向量j逆时针旋转90度后变成j'，我们用i'和j'构成矩阵A，我们尝试对向量b进行线性变换，看是否可以对向量b逆时针旋转90度，可以看到矩阵A确实把向量b进行逆时针旋转90度的线性变换。</p>
+<p>标准基向量构成的矩阵叫做单位矩阵，一般用大写的I表示，单位矩阵对向量进行线性变换后还是向量本身，单位矩阵里的行数和列数相等，只有对角线上元素为1，其他位置元素为0，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705015211737.png" alt="image-20250705015211737" loading="lazy" decoding="async" /></p>
+<p>上面我们所说的矩阵的行数和列数都是相等的，他们叫做方阵，但矩阵的行数和列数可以不相等，比如：</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705015335172.png" alt="image-20250705015335172" loading="lazy" decoding="async" /></p>
+<p>矩阵C，就是一个3行2列的矩阵，矩阵C也代表一个线性变换，矩阵C里的第一列是把二维空间向量里的i向量通过这个线性变换得到的三维向量，矩阵C里的第二列是把二维空间里的j向量通过这个线性变换得到的三维向量，所以矩阵C是一个可以把2维向量映射到3维向量的线性变换，矩阵C对于向量b进行线性变换就是将二维空间的向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mtable><mtr><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math></span>线性变换到三维空间的<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mtable><mtr><mtd><mo>−</mo><mn>1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>5</mn></mtd></mtr></mtable><mo>]</mo></mrow></math></span>，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705015457814.png" alt="image-20250705015457814" loading="lazy" decoding="async" /></p>
+<p>所以不是方阵的矩阵进行线性变换时，会给进行线性变换的向量带来维度上的变换，上面的例子是把一个2维向量变换为3维向量，现在我们来看一个把3维向量变换为2维向量的例子：</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705015932237.png" alt="image-20250705015932237" loading="lazy" decoding="async" /></p>
+<p>比如矩阵D，它是一个2行3列的矩阵，它就可以把3维向量线性变换为2维向量，矩阵D乘以向量c，就是用c向量的三个分量值对D里的3个二维向量进行缩放然后加和，最终得到一个二维列向量。</p>
+<p><strong>矩阵乘法</strong></p>
+<p>那么两个矩阵的乘法又代表了什么呢？比如代表逆时针旋转90度的矩阵A，可以同时对3个向量进行旋转，这时可以把a，b，c组成一个矩阵B，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705020254096.png" alt="image-20250705020254096" loading="lazy" decoding="async" /></p>
+<p>这就变成了矩阵之间的乘法，它的计算法则就是先取B矩阵中的第一列，用A进行线性变换，然后取B矩阵的第二列，再用A矩阵进行线性变换，最后取B矩阵的第三列，用A进行线性变换，最后把3个向量经过线性变换后的向量组成最终的结果矩阵。</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705020513275.png" alt="image-20250705020513275" loading="lazy" decoding="async" /></p>
+<p>通过上面的不同计算，可以发现矩阵乘法有以下规则：</p>
+<p>1.若矩阵A的维度是m×n，矩阵B的维度是n×p，那么矩阵A和矩阵B的乘积AB的维度是m×p</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705020623838.png" alt="image-20250705020623838" loading="lazy" decoding="async" /></p>
+<p>2.A、B可以进行矩阵乘法的前提是A的列数必须等于B的行数，</p>
+<p>对于一个矩阵A，维度为m×n，即有m行n列，矩阵A的转置记作<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mrow><mo>⊤</mo></mrow></msup></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mrow><mo>⊤</mo></mrow></msup></mrow></math></span>的维度为n×m，其中<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mrow><mo>⊤</mo></mrow></msup></mrow></math></span>的第j行第i列的元素等于A的第j行第i列的元素，也就是说如果用<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></math></span>代表A中的第i行第j列的元素，那么它就等于<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mrow><mo>⊤</mo></mrow></msup></mrow></math></span>中的元素<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>a</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow></math></span>，比如这里A矩阵中的第一行第二列元素是2，它在<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mrow><mo>⊤</mo></mrow></msup></mrow></math></span>中就会交换行和列的位置，位于第二行第一列，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705021000960.png" alt="image-20250705021000960" loading="lazy" decoding="async" /></p>
+<p>之前我们都是列向量视角，比如对二维空间里对向量进行逆时针旋转90度的线性变换，对标准基向量i和j进行逆时针旋转90度的操作，得到i'和j'然后将i'和j'合并成一个矩阵A，这个矩阵就可以对任意列向量进行逆时针旋转90度的操作，比如对于列向量<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>[</mo><mtable><mtr><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable><mo>]</mo></mrow></math></span>，用2缩放矩阵A的第一个列向量，1缩放矩阵A的第二个列向量，再将两个列向量相加，得到最终结果，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705021256315.png" alt="image-20250705021256315" loading="lazy" decoding="async" /></p>
+<p>行向量视角下，二维空间的标准基向量i和j也是行向量[1, 0]和[0, 1]，逆时针旋转90度的i'和j'也是两个行向量，将这两个行向量合并得到矩阵A，这个矩阵A可以对二维空间里的任意行向量进行逆时针旋转90度的操作，比如对于行向量[2, 1]，他们之间进行乘法时，行向量b在矩阵A的左边，因为根据矩阵乘法的原则，必须b的列数等于A的行数，然后用b的第一个分量2缩放矩阵A的第一个行向量，1缩放矩阵A的第二个行向量，再将两个行向量相加，得到最终结果[-1, 2]，和列向量视角下的向量元素值都一样，只不过一个是行向量一个是列向量，</p>
+<p>对于矩阵乘法我们可以有两种理解方式，分别从列向量的视角和从行向量的视角，</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/image-20250705022136997.png" alt="image-20250705022136997" loading="lazy" decoding="async" /></p>
+<p>从列向量的视角：观察矩阵的乘法，矩阵A代表线性变换，类似函数，矩阵B是一组列向量的集合，类似函数的输入，矩阵乘法的结果就是函数的输出，这种理解就是用B里的列向量的分量对A里的列向量进行线性组合，</p>
+<p>行向量视角：在深度学习中行向量视角更常用，A是待变换的行向量的集合，B是线性变换的函数，用A里行向量的每个维度的分量，对B里的行向量进行线性组合，</p>
+<p>矩阵在深度学习中有两种作用：</p>
+<p>1.是存储数据向量，</p>
+<p>2.存储参数，对向量进行线性变换，</p>
+<p><strong>向量点乘</strong></p>
+<p>点乘的定义：两个向量<strong>a</strong>和<strong>b</strong>。它们在同一个向量空间，也就说它们的分量个数相同。它们两个的点乘为：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mi>⋅</mi><mi>b</mi><mo>=</mo><mi>∣</mi><mi>a</mi><mi>∣</mi><mi>∣</mi><mi>b</mi><mi>∣</mi><mi>c</mi><mi>o</mi><mi>s</mi><mi>θ</mi></mrow></math></span>，等于两个向量的模长与它们之间夹角余弦值的乘积</p>
+<p>点乘的计算：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>a</mi><mi>⋅</mi><mi>b</mi><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></msubsup><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mrow></math></span></p>
+<p>点乘的作用：我们经常使用两个向量之间的夹角的余弦值来表示两个向量的相似度，比如人脸特征都是用向量表示，最终判断两个人脸向量是否代表一个人，就是通过计算两个向量之间的余弦值来判断，如果余弦值接近于1，则认为两个向量相似：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mi>o</mi><mi>s</mi><mi>θ</mi><mo>=</mo><mfrac><mrow><mi>a</mi><mi>⋅</mi><mi>b</mi></mrow><mrow><mi>∣</mi><mi>a</mi><mi>∣</mi><mi>∣</mi><mi>b</mi><mi>∣</mi></mrow></mfrac></mrow></math></span></p>
+<p>很多情况下都会把特征向量归一化到模长为1，也就是<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>∣</mi><mi>a</mi><mi>∣</mi><mi>∣</mi><mi>b</mi><mi>∣</mi></mrow></math></span>都为1，两个向量的相似性计算就变成了：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mi>o</mi><mi>s</mi><mi>S</mi><mi>i</mi><mi>m</mi><mi>i</mi><mi>l</mi><mi>a</mi><mi>r</mi><mi>i</mi><mi>r</mi><mi>y</mi><mo>=</mo><mi>a</mi><mi>⋅</mi><mi>b</mi></mrow></math></span></p>
+<p>所以最终变化为，计算两个向量之间的点乘，就是计算两个向量的相似度。</p>
+<p>为什么深度学习常用cos相似度来衡量向量之间的相似性，而不用欧氏距离呢？一是因为点乘计算简单，效率高；二是不同维度向量之间的cos相似度有可比性，不论两个向量的维度是多少，只要两个向量方向完全一致，cos相似度的值就是1；两个向量垂直就是完全无关，值为0；两个向量反向相反，也就是负相关，值为-1。但是欧氏距离不同维度向量之间的距离可能相差很远，没有可比性。</p>
+<p><strong>向量叉乘</strong></p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

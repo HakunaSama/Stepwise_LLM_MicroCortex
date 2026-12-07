@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>MoCo 对比学习 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>MoCo 对比学习</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e5a49ae6a8a1e68081e4b88ee699bae883bde4bd93">多模态与智能体</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/README.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#mocomomentum-constrast-for-unsupervised-visual-representation-learning无监督视觉表征学习的动量对比">MOCO:Momentum Constrast for Unsupervised Visual Representation Learning无监督视觉表征学习的动量对比</a></nav></details></nav></div></header><article class="prose"><h2 id="mocomomentum-constrast-for-unsupervised-visual-representation-learning无监督视觉表征学习的动量对比">MOCO:Momentum Constrast for Unsupervised Visual Representation Learning无监督视觉表征学习的动量对比</h2>
+<h3 id="对比学习">对比学习</h3>
+<p>通过正负样本对互相对比来学习样本的特征，从而抽取到了重要特征。</p>
+<p>对比学习是一种无监督的学习，通过正负样本对来学习，它学习的是样本的特征表示，学习到的这些样本特征在他们所在的样本特征空间里，正样本对生成的特征向量之间的距离尽可能接近，负样本对生成的特征向量之间的距离尽可能远离，学到这些对样本的特征表示后，在下游任务上只需要经过简单的微调就能取得很好的效果，正负样本对可以简单的自动生成，不用人工手动标注，所以是无监督学习。在对图像的对比学习中可以通过实例判别来生成正负样本对。</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614134911230.png" alt="image-20250614134911230" loading="lazy" decoding="async" /></p>
+<p>加入我们有四张图片，可以用图像增强，比如对图像进行拉伸旋转，生成新的图片，新图片和原来的图片描述的语义并没有发生改变，所以是正样本对，原始图片和其他图片之间就是负样本对，</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614134928496.png" alt="image-20250614134928496" loading="lazy" decoding="async" /></p>
+<p>在文本的对比学习中，你有很多句话，每一句话和其他话都可以认为是不同的，他们是负样本对，可以通过翻译增强的方式来构造正样本对，先把一句话翻译成其他语言再翻译过来，就构造出了表述不同，但意思相同的两句话，</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614135214849.png" alt="image-20250614135214849" loading="lazy" decoding="async" /></p>
+<p>在多模态的对比学习中，假如你收集到了很多图文对，那么每个图文对就是一个正样本对，每个图片和其他图片对应的文本，就构成了负样本对。</p>
+<p>对比学习和监督学习相比的难点是：监督学习有固定的label，模型不断调整自己的参数，让自己的输出越来越接近label，但是对比学习要为每个样本生成特征向量，要求正样本对的特征向量距离接近，负样本对的距离远离，对比学习对比两个样本向量都是模型生成的，模型在训练过程中一直在调整参数，每次调整后对原来的同一个样本生成的特征也会发生变化，所以对比学习没有一个固定的label可以学习，一切都是在变化中调整。</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614135756174.png" alt="image-20250614135756174" loading="lazy" decoding="async" /></p>
+<p>如果batchsize太小，会造成学习困难，比如这里一个batch里有一个正样本对，三个负样本对，通过当前batch训练，模型可以很好区分正负样本对，假设向量空间是这个圆，他们的向量都被分配到了合适的位置上了，</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614135812775.png" alt="image-20250614135812775" loading="lazy" decoding="async" /></p>
+<p>下一个batch的数据又来了，模型在这个batch上又可以很好的把正负样本对进行区分，把每个样本生成的特征向量分布在这个向量空间上，但是此时模型看不到上一个batch的样本，它分配的向量位置可能和上一个batch分配的向量位置重合，让原本不是正样本对的两个样本距离接近，如果每次可以拿所有样本进行训练就好了，但是这是不可能的。</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614140150044.png" alt="image-20250614140150044" loading="lazy" decoding="async" /></p>
+<p>还有一种办法是我们在内存中记录之前batch池生成的向量，这些之前的向量不记录梯度，计算loss时不进行后向传播，只是为了让模型更好的分配向量位置，这样这些向量就不会额外占用显存，但这会引入另一个问题，模型随着训练在一直变化，每个batch生成样本的特征向量的模型是不同的，不能拿过去模型生成的向量来调整现在的模型，所以对比学习想要效果好，就要同时满足两个条件：</p>
+<p>负例要尽可能多，这样就能让模型把不同的样本在特征空间内尽可能区分开来，</p>
+<p>负例要尽可能一致，也就是最好是由同一个模型生成的，如果不是同一个模型生成的，也不要差别太大，不然训练就没有意义了。</p>
+<p>moco就同时满足了上述两个条件。</p>
+<h3 id="moco的思想">MOCO的思想</h3>
+<p>基于动量对比的无监督视觉表示学习，这里的动量指的是指数移动平均EMA，指数移动平均在股票分析中经常用到。</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614140709587.png" alt="image-20250614140709587" loading="lazy" decoding="async" /></p>
+<p>股票价格每天波动很大，有没有一个可以反映股票长期趋势的指标呢？指数移动平均线就是一个很好的描述股票长期趋势的指标，它不会随着股票价格每天波动太大，EMA的计算公式：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>E</mi><mi>M</mi><msub><mi>A</mi><mi>t</mi></msub><mo>=</mo><mi>α</mi><mo>*</mo><mi>E</mi><mi>M</mi><msub><mi>A</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo stretchy="false">)</mo><mo>*</mo><msub><mi>X</mi><mi>t</mi></msub></mrow></math>
+</div>
+<p>它在t时刻的值等于动量系数alpha乘以上一个时刻的值，加上（1-alpha）乘以当前时刻的观察值，比如这里的观察值是当前股票的价格，alpha一般都是一个接近于1的值，这个公式当前时刻的值大部分都是取决于上一个时刻，自己的值只有很小很小一部分取自当前的观察值，也就是它受自身的影响大，受外界的影响小，所以很稳定，在moco中的动量系数为0.999，接下来我们看moco的做法。</p>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614161646575.png" alt="image-20250614161646575" loading="lazy" decoding="async" /></p>
+<p>moco把图像对比学习看成是一个字典检索问题，每次有一个样本称为query，字典里有一个正样本，其他都是负样本，分别为k0，k1，k2等等，对比学习的任务是根据一个query，从一大堆k中找到唯一的那个正样本的key，moco里会有一个队列，存着大量负样本的key，每个batch都会给负样本队列里增加一些负样本的key，因为每个batch训练后会发生变化，生成的负样本向量和之前batch生成的不一致，会导致训练效果不好，moco的做法是分成两个模型，一个是query模型，一个是key模型，query模型是实际训练的模型，每个batch根据对比loss利用优化器更新自己的模型参数，而key模型也叫做动量模型，它是从query模型初始化的，每个batch它不更新自己的模型参数，而是利用query模型指数移动平均来更新自己的参数，这里的公式详细解释了更新的过程</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>θ</mi><mi>k</mi><mi>t</mi></msubsup><mo>=</mo><mn>0.999</mn><mo>*</mo><msubsup><mi>θ</mi><mi>k</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msubsup><mo>+</mo><mn>0.001</mn><mo>*</mo><msubsup><mi>θ</mi><mi>q</mi><mi>t</mi></msubsup></mrow></math>
+</div>
+<p>每个batch后，key模型的参数theta kt等于0.999乘以上个时刻自己的参数theta kt-1，然后加上0.001乘以query模型这个batch更新后的参数theta qt，因为moco队列里大量负样本的特征向量，都是通过动量模型生成的，动量模型是通过指数平均移动来更新的，它跟随了query模型参数变化的趋势，又保证了batch之间变化不至于太大，所以队列里保存的这些负样本，他们的向量对于对比学习来说就是又多又一致是，可以很好的支撑进行对比学习，</p>
+<h3 id="infonce">InfoNCE</h3>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614163118265.png" alt="image-20250614163118265" loading="lazy" decoding="async" /></p>
+<p>moco里对比学习采用的loss时infoNCE，可以看一下log运算的真数部分，它就是一个softmax，分子是query向量和正样本向量的cos相似度的e次方，因为这两个向量都归一化过，所以这里点乘就是cos相似度，分母部分是一个正样本和队列里所有负样本与query之间的cos相似度的e次方的累加，最后再进行一个负的log计算，实际上就是一个交叉熵损失，可以看作是从k个负样本和一个正样本一共k+1个样本里分类为正样本的交叉熵损失，实际在计算损失时，对于每个cos相似度还要除以一个温度系数，温度系数越大，经过softmax后各种类别的概率差别就越小，温度系数越小，softmax后各种类别的概率差别就越大，比如x=1，y=2，z=3这三个值进行softmax计算，当温度系数等于1时，就是一个标准的softmax，如果调低温度值为0.5，可以看到softmax后概率差别被拉大，如果调高温度为2，可以看到softmax后概率差别被缩小。</p>
+<h3 id="moco伪代码">MOCO伪代码</h3>
+<pre><code class="syntax" data-language="python"><span class="c1">#f_q,f_k: encoder networks for query and key 代表query网络和key网络</span>
+<span class="c1">#queue: dictoionary as a queue of K keys (C×K)</span>
+<span class="c1">#m: momentum</span>
+<span class="c1">#t: temperature</span>
+
+<span class="c1">#用query网络的参数初始化key网络</span>
+<span class="n">f_k</span><span class="o">.</span><span class="n">params</span><span class="o">=</span><span class="n">f_q</span><span class="o">.</span><span class="n">params</span>	<span class="c1">#initialize</span>
+<span class="c1">#加载一个样本x</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>		<span class="c1">#load a minibatch x with N samples</span>
+    <span class="c1">#对x分别进行两个不同的图像增强操作，生成x_q和x_k，他们是正样本对</span>
+    <span class="n">x_q</span><span class="o">=</span><span class="n">aug</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>			<span class="c1">#a randomly augmented version</span>
+    <span class="n">x_k</span><span class="o">=</span><span class="n">aug</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>			<span class="c1">#another randomly augmented version</span>
+&#32;&#32;&#32;&#32;
+    <span class="n">q</span><span class="o">=</span><span class="n">f_q</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">x_q</span><span class="p">)</span>	<span class="c1">#queries: N×C x_q通过query网络生成q</span>
+    <span class="n">k</span><span class="o">=</span><span class="n">f_q</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">x_k</span><span class="p">)</span>	<span class="c1">#keys: N×C x_k通过key网络生成k</span>
+    <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>		<span class="c1">#no gradient to keys k从计算图断开不计算梯度</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#positive logits: N×1</span>
+    <span class="c1">#计算query向量和正样本的cos相似度</span>
+    <span class="n">l_pos</span><span class="o">=</span><span class="n">bmm</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">N</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="n">C</span><span class="p">),</span><span class="n">k</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">N</span><span class="p">,</span><span class="n">C</span><span class="p">,</span><span class="mi">1</span><span class="p">))</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#negative logits: N×K</span>
+    <span class="c1">#计算query向量和队列里所有负样本的cos相似度</span>
+    <span class="n">l_leg</span><span class="o">=</span><span class="n">mm</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">N</span><span class="p">,</span><span class="n">C</span><span class="p">),</span><span class="n">queue</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">C</span><span class="p">,</span><span class="n">K</span><span class="p">))</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#logits: N×(1+K)</span>
+    <span class="c1">#把正样本相似度放在第一个位置，和其他所有负样本相似度拼接在一起</span>
+    <span class="n">logits</span><span class="o">=</span><span class="n">cat</span><span class="p">([</span><span class="n">l_pos</span><span class="p">,</span><span class="n">l_neg</span><span class="p">],</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#contrastive loss, Eqn.(1)</span>
+    <span class="n">labels</span><span class="o">=</span><span class="n">zeros</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>		<span class="c1">#positives are the 0-th 因为正样本相似度在第0个位置，所以label就为0</span>
+    <span class="c1">#计算交叉熵损失</span>
+    <span class="n">loss</span><span class="o">=</span><span class="n">CrossEntropyLoss</span><span class="p">(</span><span class="n">logits</span><span class="o">/</span><span class="n">t</span><span class="p">,</span><span class="n">labels</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#SGD update: query network</span>
+    <span class="c1">#进行后向传播更新query网络的参数</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="n">update</span><span class="p">(</span><span class="n">f_q</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#momentum update: key network</span>
+    <span class="c1">#动量更新key网络参数</span>
+    <span class="n">f_k</span><span class="o">.</span><span class="n">params</span><span class="o">=</span><span class="n">m</span><span class="o">*</span><span class="n">f_k</span><span class="o">.</span><span class="n">params</span><span class="o">+</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">m</span><span class="p">)</span><span class="o">*</span><span class="n">f_q</span><span class="o">.</span><span class="n">params</span>
+&#32;&#32;&#32;&#32;
+    <span class="c1">#update dictionary</span>
+    <span class="c1">#把新生成的负样本特征加入到队列中</span>
+    <span class="n">enqueue</span><span class="p">(</span><span class="n">queue</span><span class="p">,</span><span class="n">k</span><span class="p">)</span>	<span class="c1">#enqueue the current minibatch</span>
+    <span class="c1">#将最早生成的一个负样本从队列里移除</span>
+    <span class="n">dequeue</span><span class="p">(</span><span class="n">queue</span><span class="p">)</span>		<span class="c1">#dequeue the earliest minibatch</span>
+</code></pre>
+<h3 id="moco实验">MOCO实验</h3>
+<p><img src="images/notes/%E5%A4%9A%E6%A8%A1%E6%80%81%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93/vision-language-models/3MOCO/assets/image-20250614171205648.png" alt="image-20250614171205648" loading="lazy" decoding="async" /></p>
+<p>随着每个batch里负样本的增加，模型精度的提升，这里有三种模型，</p>
+<p>end to end模型，它没有利用队列缓存负样本向量，就是靠显存大小，所以负样本只能到1024</p>
+<p>memory bank是由负样本列表的，但是没有用动量模型，负样本都是由不同batch的训练模型生成的，所以生成的负样本向量不一致，效果不好，</p>
+<p>moco因为用了动量模型生成了大量一致的负样本，可以让每个batch训练的负样本很多，精度可以提升很高</p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>

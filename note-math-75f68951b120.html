@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#102d39"><title>概率与统计 · MicroCortex</title>
+<link rel="icon" type="image/png" href="favicon.png?v=c08004e4e77d"><link rel="stylesheet" href="reader.css?v=2db85646d92a"><link rel="stylesheet" href="reading.css?v=925edb2f77a2"><script src="search-data.js?v=99c6ea9362fc" defer></script><script src="reader.js?v=59c209fb71ba" defer></script><meta name="reader-edition" content="0655b2bb4fd1"></head>
+<body class="reading original-note journal-shell"><a class="skip" href="#main">跳到正文</a><header class="mast journal-mast"><div class="mast-inner"><a class="brand" href="index.html" aria-label="MicroCortex 首页"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>MicroCortex</span></a><nav class="top-nav" aria-label="主导航"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></nav>
+<div class="mast-tools"><button class="search-open" type="button" aria-label="搜索全书" title="搜索全书 (/)" aria-haspopup="dialog"><span class="lens" aria-hidden="true"></span><span>搜索全书</span><kbd>/</kbd></button><details class="mobile-nav"><summary class="mobile-nav-trigger" aria-label="网站导航"><span class="menu-glyph" aria-hidden="true"></span>导航</summary>
+<nav aria-label="移动端主导航"><div class="mobile-links"><a href="index.html#curriculum">课程目录</a><a href="guide.html">学习指南</a><a href="labs.html">实验手册</a><a href="sources.html" aria-current="location">资料索引</a></div></nav></details></div></div><div class="reading-progress" role="progressbar" aria-label="本页阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div></header><div class="reader-grid"><main id="main" class="article-main"><header class="article-head"><h1>概率与统计</h1><div class="article-meta"><dl><div><dt>原始笔记</dt><dd><a href="sources.html#note-group-e695b0e5ada6e4b88ee59fbae7a180">数学与基础</a></dd></div><div><dt>来源</dt><dd><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex/blob/537544137e5d02123a449c6b12ec383bbea13244/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/%E6%A6%82%E7%8E%87%E4%B8%8E%E7%BB%9F%E8%AE%A1.md">GitHub 原稿</a></dd></div></dl><nav class="compact-navigation" aria-label="原笔记目录"><details class="page-menu"><summary>本页小节</summary><nav class="toc" aria-label="跳至小节"><a href="#概率论里的基本概念">概率论里的基本概念</a><a href="#概率里的基本计算">概率里的基本计算</a><a href="#随机变量及其分布">随机变量及其分布</a><a href="#数学期望和方差">数学期望和方差</a><a href="#大数定律">大数定律</a><a href="#条件概率与全概率">条件概率与全概率</a><a href="#中线极限定理和正态分布">中线极限定理和正态分布</a><a href="#极大似然估计">极大似然估计</a></nav></details></nav></div></header><article class="prose"><h2 id="概率论里的基本概念"><strong>概率论里的基本概念</strong></h2>
+<p><strong>什么是概率</strong></p>
+<p>古典学派：如果我们呢没有足够的信息确定哪一个结果更容易出现，那么他们出现的概率就相等，比如硬币概率和黑白球概率。</p>
+<p>频率学派：通过对过往的经验进行归纳总结估计概率。</p>
+<p>贝叶斯学派：每个人对于某一件事的发生，都有一个主观信念，随着实际情况不断更新这个主观信念，这个主观信念就是概率。比如你刚认识一个人，根据他的学历、长相、谈吐，会主观给他一个可信度，随着和他的不断交往，会逐渐修正对他的可信度。</p>
+<p><strong>集合、样本空间、事件</strong></p>
+<p>集合</p>
+<p>样本空间：概率论中描述所有可能的结果的集合，其中每个元素表示实验中可能出现的一个基本结果。通常用S表示，样本空间分为离散样本空间和连续样本空间：</p>
+<p>离散样本空间：可能的结果是有限个或者无穷多个。</p>
+<p>连续样本空间：可能的结果是不可数或者无穷多个，比如测量随机变量的值。</p>
+<p>事件：事件是样本空间的子集，表示实验中感兴趣的结果，分为简单事件和复合事件：</p>
+<p>简单事件只包含一个基本结果；</p>
+<p>复合事件包含多个基本结果；</p>
+<p>必然事件：包含样本空间所有结果的事件，A=S本身；</p>
+<p>不可能事件：不包含任何可能的结果，即A为空。</p>
+<p><strong>概率论三大公理</strong></p>
+<p>非负性：对于任何一个事件，它的概率P(A)总是非负的：P(A)&gt;=0</p>
+<p>规范性：也称作归一性，样本空间S的概率总是等于1：P(S)=1</p>
+<p>可列可加性：如果事件A_1,A_2,...是两两互不相容的，那么它们的并集的概率等于各个事件概率的总和，也就是说互不相容的事件，它们的概率可以直接相加。</p>
+<h2 id="概率里的基本计算"><strong>概率里的基本计算</strong></h2>
+<p><strong>乘法原理</strong></p>
+<p>如果一件事需要经过n步完成，每一步有k中方法完成，则整件事有：k_1×k_2×...k_n种方法完成。</p>
+<p><strong>加法原理</strong></p>
+<p>如果一件事有n种方案完成，每种方案又有k种不同的实现方法，则整件事有：k_1+k_2+...k_n种方法完成。</p>
+<p><strong>排列</strong></p>
+<p>从n个不同元素里取r个元素进行排列，不能重复选择元素，并且考虑元素的位置顺序。则这是一个排列问题。按照乘法原理，这种排列共有：n×(n-1)×...(n-r+1)种可能，记作P^{r}_{n}。</p>
+<p>如果当r=n时，称为一个<strong>全排列</strong>。此时也可以记作P_{n}=n!</p>
+<p><strong>组合</strong></p>
+<p>从n个元素中选取r个元素作为一组，不考虑顺序，则这是一个组合问题。可能的组合数为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>C</mi><mrow><mi>n</mi></mrow><mrow><mi>r</mi></mrow></msubsup><mo>=</mo><mfrac><mrow><msubsup><mi>P</mi><mrow><mi>n</mi></mrow><mrow><mi>r</mi></mrow></msubsup></mrow><mrow><msubsup><mi>P</mi><mrow><mi>r</mi></mrow><mrow><mi>r</mi></mrow></msubsup></mrow></mfrac><mo>=</mo><mfrac><mrow><msubsup><mi>P</mi><mrow><mi>n</mi></mrow><mrow><mi>r</mi></mrow></msubsup></mrow><mrow><mi>r</mi><mo>!</mo></mrow></mfrac></mrow></math>
+</div>
+<h2 id="随机变量及其分布"><strong>随机变量及其分布</strong></h2>
+<p><strong>什么是随机变量</strong></p>
+<p>随机变量是一个函数，将样本空间里的样本点映射到一个实数，比如把硬币正面映射为0，反面映射为1，这里的数字可以随意设置，只要能够将样本点映射到一个实数就可以。</p>
+<p>在随机实验E中，S是相应的样本空间，如果对S中的每一个样本点ω，有唯一一个实数X(ω)与它对应，那么就把这个定义域为S的单值实值函数：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>X</mi><mo>=</mo><mi>X</mi><mo stretchy="false">(</mo><mi>ω</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>称为是随机变量。</p>
+<p><strong>离散随机变量分布</strong></p>
+<p>概率质量函数：对于随机变量的值域是离散型的随机实验，比如投掷硬币，最简单的办法是逐个给出每个样本点的概率取值，比如通过随机变量X将正面映射为0，反面映射为1：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>P</mi><mo stretchy="false">(</mo><mi>X</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.5</mn></mtd></mtr><mtr><mtd columnalign="left"><mi>P</mi><mo stretchy="false">(</mo><mi>X</mi><mo>=</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.5</mn></mtd></mtr></mtable></mrow></math>
+</div>
+<p>这叫做概率质量函数，数学上定义为：P(X=x)=p(x)</p>
+<p>其中：x是随机变量X的一个可能的取值；p(x)是X取值x的概率。</p>
+<p>累积概率分布函数：我们可以知道每种可能取值的概率，但是有时候我们在意的是取值小于某个值的概率，比如骰子点数小于等于4的概率，它就是X取值为{1,2,3,4}的概率和，这就是累积概率分布。</p>
+<p><strong>连续随机变量分布</strong></p>
+<p>概率密度函数：</p>
+<h2 id="数学期望和方差"><strong>数学期望和方差</strong></h2>
+<p><strong>概率和统计的区别</strong></p>
+<p>概率是以“已知分布”为前提的学科，工具随便变量的分布特性，推导未知事件的结果。</p>
+<p>统计是以有限样本为前提的学科，关注的是通过样本推断总体特性。</p>
+<p>概率：已知总体分布-&gt;推断随机变量的特性</p>
+<p>统计：已知样本数据-&gt;推断总体分布的特性</p>
+<p><strong>数学期望和均值</strong></p>
+<p>离散型随机变量X，数学期望定义：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>E</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>x</mi><mi>i</mi></msub><mi>P</mi><mo stretchy="false">(</mo><mi>X</mi><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>其中：x_i为随机变量X的可能取值；P(X=x_i)对应取值x_i的概率。</p>
+<p>连续型随机变量X，数学期望定义为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>E</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>∞</mi></mrow><mi>∞</mi></msubsup><mi>x</mi><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mi>d</mi><mi>x</mi></mrow></math>
+</div>
+<p>其中：f(x)是随机变量X的概率密度函数</p>
+<p><strong>方差与样本方差</strong></p>
+<p>方差：是用来衡量随机变量取值偏离其期望程度的重要指标，在概率论里它表示随机变量与其期望值之间差的平方的期望，因为随机变量与其期望的差值有正有负，直接相加会抵消，所以这里用随机变量与其期望差的平方来衡量差异大小。方差可以看作是随机变量“波动”的大小。</p>
+<p>方差通常用Var(X)或σ2表示，其数学表达式为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><mo stretchy="false">(</mo><mi>X</mi><mo>−</mo><mi>E</mi><mo stretchy="false">[</mo><mi>X</mi><mo stretchy="false">]</mo><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">]</mo></mrow></math>
+</div>
+<p>其中：X是随机变量；E[x]是随机变量X的数学期望，E[(X-E[x])^2]是X偏离期望的平方的期望。</p>
+<p>总体方差和样本方差：</p>
+<p>总体方差：如果你采集了一个分布的所有样本，那么可以计算出总体的方差，总体方差描述的是整个总体中数据的分布离散程度，它反映了总体中每个数据点与总体均值的偏差平方的平均值。</p>
+<p>设样本中的数据点为x_1,x_2,...,x_n，样本均值为μ，样本方差σ_2定义为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>σ</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math>
+</div>
+<p>样本方差：进行一项实现，无法取得所有样本的时候，只是对一些样本采样进行统计，这个时候只能计算样本方差，它的公式和总体方差不同。</p>
+<p>设样本中的数据点为x_1,x_2,...,x_n，样本均值为<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mrow><mi>x</mi></mrow><mo accent="true">―</mo></mover></mrow></math></span>，样本方差s_2定义为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>s</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mrow><mi>x</mi></mrow><mo accent="true">―</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math>
+</div>
+<p>你可能奇怪为什么样本方差除的是n-1，而不是n呢？</p>
+<p>因为样本方差只采集了部分样本，不是整体样本，利用部分样本来评估总体方差，如果除以n会产生偏差，需要通过除以n-1对偏差进行纠正。</p>
+<p><strong>标准差</strong></p>
+<p>标准差是方差的平方根，用来衡量数据偏离均值的程度，反映数据的离散程度或者波动性。相比与方差，标准差与数据原始单位相同，更加直观、容易理解。标准差定义为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>σ</mi><mo>=</mo><msqrt><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow></msqrt><mo>=</mo><msqrt><mrow><mi>E</mi><mo stretchy="false">[</mo><mo stretchy="false">(</mo><mi>X</mi><mo>−</mo><mi>E</mi><mo stretchy="false">[</mo><mi>X</mi><mo stretchy="false">]</mo><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">]</mo></mrow></msqrt></mrow></math>
+</div>
+<p>对于总体标准差，通常记作σ，计算公式为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>σ</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>μ</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></msqrt></mrow></math>
+</div>
+<p>对于样本标准差，通常记作s，计算公式为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>s</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mrow><mi>x</mi></mrow><mo accent="true">―</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></msqrt></mrow></math>
+</div>
+<p>其中：x_i是样本观测值；<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mrow><mi>x</mi></mrow><mo accent="true">―</mo></mover></mrow></math></span>是样本均值；n是样本容量。</p>
+<h2 id="大数定律"><strong>大数定律</strong></h2>
+<p>通俗来说，大数定律表明：当试验次数足够多的时候，随机变量的平均值会趋近于理论期望值。</p>
+<h2 id="条件概率与全概率"><strong>条件概率与全概率</strong></h2>
+<p><strong>条件概率</strong></p>
+<p>在事件B发生条件下，A事件发生的概率表示为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">|</mo><mi>B</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mi>B</mi><mo stretchy="false">)</mo></mrow><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></mfrac><mi>;</mi><mi>P</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo>≠</mo><mn>0</mn></mrow></math>
+</div>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/0410.png" alt="img" loading="lazy" decoding="async" /></p>
+<p>条件概率的本质是，额外的条件让事件的样本空间变小。原始P(A)的样本空间是S，而P(A|B)同样是求A的概率，但是样本空间变成了B。</p>
+<p>条件概率公式的转换：P(AB)=P(A|B)P(B)。</p>
+<p><strong>全概率公式</strong></p>
+<p>先看一个例子，假如我每天上班有0.3的概率开车，0.5的概率骑自行车，0.2的概率步行。</p>
+<p>开车有0.1的概率迟到，骑自行车有0.2的概率迟到，步行有0.05的概率迟到，那么我迟到的概率是多少呢？</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mn>0.3</mn><mi>×</mi><mn>0.1</mn><mo>+</mo><mn>0.5</mn><mi>×</mi><mn>0.2</mn><mo>+</mo><mn>0.2</mn><mi>×</mi><mn>0.05</mn><mo>=</mo><mn>0.14</mn></mrow></math>
+</div>
+<p>完备事件组：又称为样本空间的分割或者划分，如果一组事件它们两两互斥，并且集合为整个样本空间，那么它们就是一个完备事件组。</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/0411.png" alt="img" loading="lazy" decoding="async" /></p>
+<p>假设样本空间为S，B_1，B_2，B_3为S的一个完备事件组，则：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mi>S</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mn>1</mn></msub><mi>∪</mi><msub><mi>B</mi><mn>2</mn></msub><mi>∪</mi><msub><mi>B</mi><mn>3</mn></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><msub><mi>B</mi><mn>1</mn></msub><mi>∪</mi><mi>A</mi><msub><mi>B</mi><mn>2</mn></msub><mi>∪</mi><mi>A</mi><msub><mi>B</mi><mn>3</mn></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><msub><mi>B</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><msub><mi>B</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><msub><mi>B</mi><mn>3</mn></msub><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd columnalign="left"><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">|</mo><msub><mi>B</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">|</mo><msub><mi>B</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">|</mo><msub><mi>B</mi><mn>3</mn></msub><mo stretchy="false">)</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mn>3</mn></msub><mo stretchy="false">)</mo></mtd></mtr></mtable></mrow></math>
+</div>
+<p>全概率公式：</p>
+<p>设B_1,B_2,...,B_n为样本空间S的一个完备事件组，且P(B_i)&gt;0(i=1,2,...,n)，则对于任意事件A有：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mi>P</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">|</mo><msub><mi>B</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mi>P</mi><mo stretchy="false">(</mo><msub><mi>B</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></math>
+</div>
+<h2 id="中线极限定理和正态分布"><strong>中线极限定理和正态分布</strong></h2>
+<p><strong>正态分布</strong></p>
+<p>正态分布也叫高斯分布</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/0415.png" alt="img" loading="lazy" decoding="async" /></p>
+<p><strong>中心极限定理</strong></p>
+<p>不论单个随机变量的原始分布是什么样的，只要随机变量是独立同分布的，且具有有限的均值和方差，那么这些随机变量的和（或者均值）在样本量足够大的情况下，其分布趋近于正态分布。</p>
+<p><strong>中心极限定理的拓展</strong></p>
+<h2 id="极大似然估计"><strong>极大似然估计</strong></h2>
+<p><strong>黑球白球</strong></p>
+<p>假如你在遇到一个游戏，老板说箱子中有一样多的白球和黑球，如果你抽中白球会获得10元，如果抽中黑球会获得5元，第一次你抽到了黑球，放回箱子，然后连续10次，8次是黑球，2次是白球。</p>
+<p>请问你现在觉得箱子中白球和黑球一样多么，你肯定觉得自己被骗了，箱子里肯定黑球比白球多，这就是一次极大似然估计。</p>
+<p><strong>似然函数</strong></p>
+<p>概率与似然的区别：</p>
+<p>概率：固定分布参数\theta，研究随机变量X的分布</p>
+<p>似然：固定观测数据x，研究概率分布参数\theta的可能性</p>
+<p>似然函数就是把概率分布的参数作为未知量，描述事件发生可能性的函数、</p>
+<p>假设我们抽到黑球的概率为a，则抽到白球的概率为(1-a)，则抽到8次黑球，2次白球的似然函数为：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>a</mi><mn>8</mn></msup><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></math>
+</div>
+<p>函数L(a)就是似然函数，我们可以绘制出这个函数的曲线：</p>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/0421.png" alt="0421.png" loading="lazy" decoding="async" /></p>
+<p><strong>最大化似然函数</strong></p>
+<p>上面我们的例子中，这个事件已经发生了，而似然函数表达了不同的分布参数让这个事件发生的可能性，我们可以自然的想到：最有可能的参数必然是让事件发生可能性最大的哪个参数，通过观察上图我们可以发现当a=0.8时，似然函数取最大值。</p>
+<p>也就是说，基于观察结果，箱子里的球有80%是黑球，是最有可能让事件发生的。</p>
+<p><strong>对数似然函数</strong></p>
+<p>因为似然函数一般都是多个概率相乘，多个数值相乘在进行极大值计算时不方便，一般会对似然函数取对数。因为对数运算是一个单增函数，不会改变原函数的极值。同时对数运算将多个数相乘变化为多个数相加，这大大简化了求极值的过程：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>l</mi><mi>n</mi><mo stretchy="false">(</mo><mi>L</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mi>l</mi><mi>n</mi><mo stretchy="false">(</mo><msup><mi>a</mi><mn>8</mn></msup><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">)</mo><mo>=</mo><mn>8</mn><mi>l</mi><mi>n</mi><mi>a</mi><mo>+</mo><mn>2</mn><mi>l</mi><mi>n</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p><img src="images/notes/%E6%95%B0%E5%AD%A6%E4%B8%8E%E5%9F%BA%E7%A1%80/mathematics/assets/0422.png" alt="0422.png" loading="lazy" decoding="async" /></p>
+<p>上图是8lna+2ln(1-a)的函数曲线，我们可以发现对原来的似然函数取对数，对数似然函数取得极值时的自变量值并没有改变，还是0.8。</p>
+<p>我们知道，函数如果可以求导，则取极值时，导数为0，我们对式子进行求导，让导函数等于0，来解出a的值：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="left"><mn>8</mn><mfrac><mrow><mn>1</mn></mrow><mrow><mi>a</mi></mrow></mfrac><mo>−</mo><mn>2</mn><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow></mfrac><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="left"><mfrac><mrow><mn>8</mn></mrow><mrow><mi>a</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>2</mn></mrow><mrow><mn>1</mn><mo>−</mo><mi>a</mi></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="left"><mn>8</mn><mo>−</mo><mn>8</mn><mi>a</mi><mo>=</mo><mn>2</mn><mi>a</mi></mtd></mtr><mtr><mtd columnalign="left"><mi>a</mi><mo>=</mo><mn>0.8</mn></mtd></mtr></mtable></mrow></math>
+</div>
+<p><strong>极大似然估计</strong></p>
+<p>极大似然估计（简称MLE）是一种统计方法，用于估计模型参数，使得在已知数据样本的情况下，模型生成这些数据的概率最大。</p>
+<p>核心思想：</p>
+<p>假设我们有一个参数化的概率模型，其参数为\theta，观测到的数据为X={x_1,x_2,...,x_n}。极大似然估计的目标就是找打一个参数\overline{\theta}，使得这些观测数据在这个概率模型下出现的可能性最大，即最大化似然函数：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>L</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">|</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">|</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mi>P</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">|</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>其中：P(X|\theta)是样本数据X在参数\theta下的联合概率；P(x_i|\theta)是单个数据点x_i在参数\theta下的概率。</p>
+<p>为了计算方便，通常取对数，将似然函数转化为对数似然函数：</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>ℓ</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">|</mo><mi>X</mi><mo stretchy="false">)</mo><mo>=</mo><mi>l</mi><mi>o</mi><mi>g</mi><mi>L</mi><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">|</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mi>P</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">|</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow></math>
+</div>
+<p>极大似然估计的目标就变为最大化对数似然函数<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ℓ</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">|</mo><mi>X</mi><mo stretchy="false">)</mo></mrow></math></span></p>
+</article></main></div><footer class="footer"><div class="footer-inner"><span class="footer-name"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MicroCortex</span>
+<nav aria-label="页脚导航"><a href="guide.html">学习指南</a><a href="sources.html">资料索引</a><a href="https://github.com/HakunaSama/Stepwise_LLM_MicroCortex">GitHub 仓库</a></nav></div></footer>
+<dialog id="search" aria-labelledby="search-title"><div class="search-shell"><div class="search-head"><h2 id="search-title">搜索全书</h2><button class="close-search" type="button" aria-label="关闭搜索"><span aria-hidden="true">×</span></button></div>
+<label class="search-input"><span class="lens" aria-hidden="true"></span><input type="search" placeholder="搜索章节、术语或实验代码" aria-label="搜索关键词"></label><div class="search-suggestions"><span>常用术语</span><button type="button" data-query="注意力">注意力</button><button type="button" data-query="KV 缓存">KV 缓存</button><button type="button" data-query="LoRA">LoRA</button><button type="button" data-query="多模态">多模态</button></div><p class="search-status" role="status"></p><div class="results"></div></div></dialog></body></html>
